@@ -235,11 +235,26 @@ end
 local function pin(i)
     local t = qmap.pins[i]
     if not t then
-        t = qmap.frame:CreateTexture(nil, "OVERLAY")
+        t = qmap.frame:CreateTexture(nil, "OVERLAY", nil, 2)
         qmap.pins[i] = t
     end
     t:Show()
     return t
+end
+
+-- Black circle behind a turn-in "?" so it stands out on the map art (a square cut round with
+-- the game's portrait mask; a plain dark square if masks aren't available).
+local function pinBack(i)
+    qmap.backs = qmap.backs or {}
+    local b = qmap.backs[i]
+    if not b then
+        b = qmap.frame:CreateTexture(nil, "OVERLAY", nil, 1)
+        b:SetColorTexture(0, 0, 0, 0.85)
+        if b.SetMask then pcall(b.SetMask, b, "Interface\\CharacterFrame\\TempPortraitAlphaMask") end
+        qmap.backs[i] = b
+    end
+    b:Show()
+    return b
 end
 
 local function hideMap()
@@ -384,17 +399,24 @@ local function drawMap(e, y, width)
         if n >= PIN_LIMIT then break end
         n = n + 1
         local t = pin(n)
+        local px, py = p.x / 100 * w, -p.y / 100 * h
         if turnin then
             t:SetTexture("Interface\\GossipFrame\\ActiveQuestIcon")
             t:SetSize(16, 16)
+            local b = pinBack(n)
+            b:SetSize(20, 20)
+            b:ClearAllPoints()
+            b:SetPoint("CENTER", f, "TOPLEFT", px, py)
         else
             t:SetTexture("Interface\\COMMON\\Indicator-Red")
             t:SetSize(10, 10)
+            if qmap.backs and qmap.backs[n] then qmap.backs[n]:Hide() end
         end
         t:ClearAllPoints()
-        t:SetPoint("CENTER", f, "TOPLEFT", p.x / 100 * w, -p.y / 100 * h)
+        t:SetPoint("CENTER", f, "TOPLEFT", px, py)
     end
     for i = n + 1, #qmap.pins do qmap.pins[i]:Hide() end
+    for i = n + 1, #(qmap.backs or {}) do qmap.backs[i]:Hide() end
 
     -- The player, when on this map.
     qmap.player:Hide()
