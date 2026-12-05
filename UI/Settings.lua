@@ -190,6 +190,7 @@ local function trackerPage()
     p:Check("Allow several expanded rows", setting("tracker", "allowMultiExpand"))
     p:Check("\"Open in log\" click expands the row instead", setting("tracker", "expandOnClick"))
     p:Check("Distance hint on rows", setting("tracker", "distanceHint"))
+    p:Check("Fit every quest (grow past Max height, up to the screen edge)", setting("tracker", "allFit"))
     p:Header("Look and size")
     p:Check("Lock position", setting("tracker", "locked"))
     local grows = {}

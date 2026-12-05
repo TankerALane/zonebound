@@ -91,6 +91,7 @@ ns.PROFILE_DEFAULTS = {
         locked = false,
         width = 260,
         maxHeight = 420,
+        allFit = true,             -- All view grows past maxHeight, up to the screen edge
         scale = 1,
         fade = false,
         fadeAlpha = 0.35,

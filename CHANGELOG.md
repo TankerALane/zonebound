@@ -3,6 +3,8 @@
 ## Unreleased
 
 - Quest log: each quest in the list shows its XP (setting: Quest log > "Show XP in the quest list").
+- Tracker: the All Quests view grows to fit every quest (up to the screen edge) instead of stopping at Max height
+  (setting: Tracker > "Fit every quest").
 - Quest log: the Share / Abandon / Track / Pin / Show on map buttons fit inside the window.
 
 ## v0.1.0-beta1

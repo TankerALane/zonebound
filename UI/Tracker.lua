@@ -344,6 +344,26 @@ local function updateHeader(shownCount)
     collapseButton:SetShown(view == "all")
 end
 
+-- How tall the list may get. Zone view: "Max height". All view (with "Fit every quest" on):
+-- as tall as the screen allows from the fixed corner, so a full log of collapsed rows fits
+-- without scrolling; anything beyond that still scrolls.
+function Tracker.HeightLimit(all)
+    local limit = opt().maxHeight
+    if not (all and opt().allFit) then return limit end
+    local s = frame:GetScale()
+    local screen = UIParent:GetHeight() / s
+    local top, bottom = frame:GetTop(), frame:GetBottom()
+    if not (top and bottom) then return limit end
+    local room
+    if T.GrowCorner(opt().grow):find("TOP") then
+        room = top - 8
+    else
+        room = screen - bottom - 8
+    end
+    room = room - header:GetHeight() - 4
+    return math.max(limit, math.floor(room))
+end
+
 local function layout()
     if not frame then return end
     Tracker.needLayout = false
@@ -393,7 +413,7 @@ local function layout()
         updateHeader(shownCount)
     end
     content:SetHeight(math.max(1, y))
-    local h = math.min(y, opt().maxHeight)
+    local h = math.min(y, Tracker.HeightLimit(all))
     scroll:SetHeight(math.max(1, h))
     frame:SetHeight(header:GetHeight() + h + 4)
     W.ClampScroll(scroll, content)
