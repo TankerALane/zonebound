@@ -1,5 +1,7 @@
 # Changelog
 
+## Unreleased
+
 ## v0.2.0
 
 - New Custom view: pick the quests you want from a quest's right-click menu (or Shift-Middle-click). The
