@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.2.2
 
 - Group: hovering a quest shows how far each group member is with it (their objective counts, or "Ready to
   turn in"), from Blizzard's party progress.
@@ -9,6 +9,7 @@
 - Tracker: fits its quests in every view by default, up to the screen edge (the 420px Max height is gone).
   Drag the corner grip to give it any width and height you like; the list scrolls inside. Right-click the
   header > Automatic height (or the button in settings) to go back.
+
 ## v0.2.1
 
 - Group: quests your party or raid members are also on show "[N]" before the title (like Blizzard's log);
