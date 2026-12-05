@@ -100,3 +100,59 @@ CreateVector2D(x/100, y/100))` and `C_Map.GetPlayerMapPosition` (nil in instance
 LuaJIT 2.1 and luacheck 1.2 (through `~/.luarocks/bin/luacheck.bat` with Tradebook's
 `lfs` shim). busted can't be installed here (luasystem needs a C compiler), so the specs
 are written for busted and `tests/busted_shim.lua` runs them locally; CI runs real busted.
+
+## 2. Decisions made without asking
+
+| # | Decision | Why |
+|---|---|---|
+| D1 | TOC is `Zonebound_Camelot.toc` (brief said `Zonebound.toc`). | Packager only recognises `_Camelot` as Forever (Tradebook lesson). |
+| D2 | Flat repo: the repo root is the addon folder; `.pkgmeta` ignores `docs`, `scripts`, `tests`, `.github`, `NOTES.md`. `scripts/sync.ps1` copies only addon files. | Matches the layout in the brief. |
+| D3 | `Libs/` is git-ignored. `sync.ps1` vendors the four libraries from Tradebook's `Tradebook\Libs` when missing (`-LibsFrom` to change). | Same as Tradebook; releases get them from `.pkgmeta` externals. |
+| D4 | QuestieDB is read only through the global `LibQuestieDB` (contract 1 required, installed 5). Questie itself is only touched for its tracker setting, its `QuestieTracker:Update()` and its `QuestXP` estimate. | Public, versioned API; works with QuestieDB without Questie. |
+| D5 | Header zone is a **fallback** (used only when objectives/turn-in place the quest nowhere). The "Quest log header zone" setting turns the fallback off when QuestieDB is present; without QuestieDB it is always used. | Using it always would put e.g. a Deadmines quest in Westfall. |
+| D6 | **Here** = an unfinished objective is in this zone, or it's complete and the turn-in is here. **This zone** = belongs only by header or by turn-in-while-in-progress. | One reading of "can progress or turn in right now". |
+| D7 | Zone memory also applies rule 5 to saved sets: on entering, saved quests that no longer belong (e.g. finished, turn-in elsewhere) aren't re-tracked. Quests tracked by hand that don't belong stay while you're in the zone, then drop on the next entry. Hand-untracked quests are remembered per zone (`untracked`) so a quest that later starts belonging here isn't re-added. | Rules 3, 5 and 6 together. |
+| D8 | While you stay in a zone, quests that **newly belong** (accepted here, or their objectives/turn-in moved here) get tracked; quests that stop belonging are untracked unless pinned or tracked by hand. | Keeps the tracker "this zone" without waiting for a zone change. |
+| D9 | Track mode: a watch change made elsewhere (Blizzard UI, Questie) counts as a manual track/untrack in the current zone, except the game's auto-watch of a just-accepted quest (ignored for 3 s after `QUEST_ACCEPTED`; zone rules decide). | Rule 6, without the auto-watch fighting zone rules. |
+| D10 | Filter-only mode keeps its tracked set in `ZoneboundCharDB.tracked`; Track/Untrack there change only Zonebound's rows and memory. | Filter mode "never changes watches". |
+| D11 | "Hide row" hides until the next zone change (not saved). | Lightweight; untrack is the saved version. |
+| D12 | Pinning a quest also tracks it; unpinning a quest that doesn't belong here untracks it; untracking a pinned quest unpins it. | Avoids pinned-but-hidden states. |
+| D13 | Quest log takeover = override bindings on the keys bound to `TOGGLEQUESTLOG` (L), plus a "Zonebound" button on Blizzard's log. The micro-menu quest button and the world map's quest panel are left alone. | No Blizzard function replaced, no taint; Forever's log lives inside the world map, which must keep working. |
+| D14 | Default tracker hidden like Questie does on Forever (alpha 0, `Hide()` out of combat, re-applied from `OnShow`). Questie's tracker: `trackerEnabled = false` + `QuestieTracker:Update()`; the original value is kept in `ZoneboundDB.questieOriginal` (account-wide, set once) and restored (with a reload prompt) when "Replace tracker" is turned off. A one-time chat note suggests `/reload` after the first takeover so Questie's map follows watches cleanly. | Questie's own `Disable()` wipes its tracked lists and forces a reload. |
+| D15 | Hide-in-combat uses a secure state driver on a root frame (`[combat] hide; show`), because the tracker holds secure item buttons. Item buttons are created, moved and hidden only out of combat; during combat only objective texts update and the layout waits for combat to end. | Combat lockdown. |
+| D16 | Nearby uses a hand-made adjacency table for the classic Eastern Kingdoms / Kalimdor zones (`Core/Zones.lua`). Forever's new zones (Riverglades, Zephras Isle, Darkspear Islands, Shen'dralas, Mount Hyjal) aren't in it. Ships as **"Nearby (beta)", off by default**. | No adjacency API; data unverified on Forever. |
+| D17 | Distance = straight-line yards from the player to the nearest unfinished-objective spawn (or turn-in when complete), via `C_Map.GetWorldPosFromMapPos`, max 60 points per objective and 25 drop sources per item. In instances the player position is unavailable, so the All view falls back to level order with the header note. | Cheap enough at 2 s; matches the brief's buckets. |
+| D18 | The All view never changes watches. Expanded state is per character and pruned when a quest leaves the log, so a re-accepted quest arrives collapsed. "Open in log" click can expand the row instead (setting, off). | Section 5a. |
+| D19 | Click bindings: each combo holds one action by construction; one combo must keep "Context menu" (refused otherwise), so every action stays reachable. Two modifiers held = no action. | "Conflict-free guarantee". |
+| D20 | Own small context menu and dropdowns instead of Blizzard's `UIDropDownMenu`/`MenuUtil`. Its only `OnUpdate` runs while it's open (auto-close after 4 s away). | Taint-free and styled like the rest. |
+| D21 | Settings are per-character profiles in `ZoneboundDB.profiles["Name-Realm"]`; zone memory, pins and expanded rows are in `ZoneboundCharDB`. | "Per-character by default, copy from another character". |
+| D22 | Log cap: `C_QuestLog.GetMaxNumQuestsCanAccept()`, 40 if missing. Warning color from 5 below the cap. | Brief says 40; the API decides. |
+| D23 | Icon: `Media/icon.tga` is a **placeholder** (drawn by `scripts/make_placeholder_icon.py`: gold compass ring, teal needle, leather strap) because `zonebound_logo.png/.svg` aren't in `Media/` yet. Replace it with a 64x64 32-bit TGA made from the logo, same path. | Brief: leave a placeholder and note it. |
+| D24 | Brand accents from `dls_icon.svg`: teal `#4CD3B6` (default accent), ember `#E0904F`, cream `#F4F1EA`, plus WoW gold. | "Take accent colors from these". |
+| D25 | Tests: busted specs in `tests/*_spec.lua`, run by busted in CI and by `tests/busted_shim.lua` locally. `tests/smoke_spec.lua` loads the whole addon against `tests/wowmock.lua` and drives login, zone changes, every click action, both views, the log, the probe and slash commands. | busted can't build here (no C compiler). |
+
+## 3. In-game test checklist (for Austin)
+
+Run `scripts\sync.ps1`, **fully restart WoW** (new TOC), turn on Lua errors (`/console scriptErrors 1` or BugSack).
+
+1. **Probe**: `/zb probe`, paste the output back. Expect: family `C_QuestLog`, QuestieDB `ok (contract 5)`, zone tables from `QuestieDB`, a zone key that's a number, `frames: ObjectiveTrackerFrame=yes ... QuestMapFrame=yes`, quest log key `L`.
+2. **First visit**: go to a zone with quests you haven't visited since installing. Every quest whose objectives (or completed turn-in) are there is tracked; Here / This zone look right; others are untracked (Questie's map follows after the one `/reload`).
+3. **Leave and return**: untrack one quest (Shift-Right), leave the zone, come back: it stays untracked, the rest are tracked.
+4. **New quest elsewhere**: leave, accept a quest in another zone whose objectives are in the first zone, return: it's tracked there.
+5. **Pin across zones**: Alt-Left a quest, travel: it stays in the Pinned section everywhere. Unpin it away from its zone: it disappears.
+6. **Dungeon mode**: enter a dungeon you have quests for: one Dungeon section with only that instance's quests (+ pinned). "Collapse in instances" collapses the tracker.
+7. **Every default click** in the tracker and the log (table in README). Abandon always asks first. Link goes into the chat box. Show on map opens the quest's zone.
+8. **All Quests view** (header "All", `/zb all`, Shift-right-click the minimap button, key binding): all rows collapsed; expand one; "Allow several expanded" off -> only one at a time; walk around: the closest-first order changes about every 2 s, but not while the mouse is over the tracker; "120 yd" / "Other continent" hints. In a dungeon: "Sorted by level (distance unavailable)". Switching back to Zone view leaves tracking unchanged.
+9. **Takeover**: Questie's tracker and Blizzard's tracker are gone, L opens Zonebound's log, the "Blizzard log" button opens Blizzard's, and the "Zonebound" button on Blizzard's log comes back. Turn off "Replace tracker": accept the reload prompt; Questie's tracker is back exactly as before. Turn off "Replace quest log": L opens Blizzard's log again.
+10. **No-Questie fallback**: disable Questie and QuestieDB, `/reload`: no errors; quests placed by log headers; the log shows "Install Questie or QuestieDB..."; All view says "Sorted by level".
+11. **Combat**: fight with a quest item button on the tracker (use it in combat); progress an objective in combat (count updates); accept/turn in after combat. No "action blocked" / taint messages. "Hide in combat" hides it during combat.
+12. **Minimap / Broker**: text `Zone · N quests · M ready`; left = log, right = settings, shift = tracker, shift-right = view; tooltip counts; hide/lock in settings.
+13. **/reload** keeps zone memory, pins, expanded rows, tracker position and settings, and doesn't reset the current zone's tracking.
+14. **Log window**: search, Current zone / All quests, rewards with choice tooltips, Share greyed when not shareable, count `x/40` turns orange near the cap with drop suggestions on the tracker's counter tooltip.
+15. **Styles**: Native / Plain / Parchment, accent colors, font size.
+
+Things most likely to need a fix after the probe: reward functions on Forever (probe "missing" list), whether `C_QuestLog.GetInfo` lists quests under collapsed headers, `SearchBoxTemplate` / `MinimalSliderTemplate` names, and the gradient glow.
+
+## 4. Later (GitHub issues, not built)
+
+Quest chain view; shared party progress; Fellowship Ledger / Tradebook integration; per-zone notes.

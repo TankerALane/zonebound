@@ -1,0 +1,24 @@
+name: Lint and test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Lua 5.1, luacheck and busted
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lua5.1 liblua5.1-0-dev luarocks
+          sudo luarocks install luacheck
+          sudo luarocks install busted
+
+      - name: Luacheck
+        run: luacheck Core UI tests
+
+      - name: Busted
+        run: busted

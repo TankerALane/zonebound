@@ -1,0 +1,90 @@
+# Zonebound
+
+A zone-aware quest tracker and quest log for **World of Warcraft: Forever**, by
+**Decoupled Lane Studio**.
+
+Zonebound shows the quests that matter where you are. A quest belongs to a zone when its
+unfinished objectives are there (creatures, item drops, objects, event areas) or, once it's
+complete, when its turn-in is there. As you travel, the tracker switches on its own. Map
+pins stay with Questie or the built-in map: Zonebound is just a better log.
+
+![Screenshots coming soon](docs/screenshot-placeholder.txt)
+
+## What it does
+
+- **On-screen tracker** with sections: **Here** (quests you can progress or hand in right
+  now), **This zone**, **Pinned**, optional **Nearby**, and **Dungeon** (inside an instance,
+  only that instance's quests). Level tag, difficulty color, objectives with counts, a
+  "Ready to turn in" glow, quest item buttons, optional XP. Sort by level, XP, distance,
+  progress or name.
+- **All Quests view**: every quest in your log as one collapsed line each, closest first.
+  Expand any row to see its objectives, zones and item button.
+- **Zone memory**: the first time you enter a zone, its quests are tracked. Untrack one
+  and it stays untracked next time you come back; quests you picked up elsewhere are added.
+  Pin a quest to keep it tracked everywhere.
+- **Quest log window** (replaces L): your zone's quests or all quests, search, full text,
+  objectives, rewards, and which zones the quest belongs to and why. Share, Abandon,
+  Track, Pin and Show on map buttons, plus a button back to Blizzard's log.
+- **Click bindings** for every mouse button and modifier, set separately for the tracker
+  and the log.
+- **Native, Plain and Parchment** looks, minimap button and Data Broker launcher.
+
+## Requirements
+
+- **WoW: Forever only** (not retail, not Classic Era).
+- **Questie or QuestieDB recommended.** Zonebound reads quest locations from QuestieDB.
+  Without it, quests are placed by their quest-log header zone, and the All Quests view
+  sorts by level.
+
+When Zonebound replaces the trackers it turns Questie's tracker off (and puts it back if
+you turn the option off). To make Questie's map show only the quests Zonebound tracks,
+turn on Questie's "Hide icons of untracked quests".
+
+## Commands
+
+| Command | |
+|---|---|
+| `/zb` or `/zonebound` | settings |
+| `/zb log` | quest log window |
+| `/zb tracker` | show or hide the tracker |
+| `/zb all` | switch the tracker between zone quests and all quests |
+| `/zb reset` | reset this zone's memory |
+| `/zb resetall` | reset every zone's memory |
+
+Key bindings for the log, the tracker and the view switch are under Options > Keybindings >
+AddOns > Zonebound.
+
+## Default click bindings
+
+| Click | Action |
+|---|---|
+| Left | Open in log |
+| Shift-Left | Link in chat |
+| Ctrl-Left | Show on map |
+| Alt-Left | Pin/Unpin |
+| Right | Context menu |
+| Shift-Right | Untrack |
+| Ctrl-Right | Share |
+| Alt-Right | Hide row |
+
+## Minimap / Data Broker
+
+Left-click: quest log. Right-click: settings. Shift-click: show/hide the tracker.
+Shift-right-click: zone quests / all quests.
+
+## Development
+
+- `bash scripts/lint.sh` runs luacheck; `busted` (or `luajit tests/busted_shim.lua` where
+  busted isn't installed) runs the specs.
+- `powershell -ExecutionPolicy Bypass -File scripts\sync.ps1` copies the addon into the
+  Forever AddOns folder (`-DryRun` first to see what changes).
+- Releases are built by the BigWigs packager from version tags (`.github/workflows/release.yml`).
+
+## License and credits
+
+MIT, Copyright (c) 2026 Decoupled Lane Studio. Support: support@decoupledlane.com.
+
+Quest locations come from [Questie](https://github.com/Questie/Questie) / QuestieDB when
+installed; they are read at runtime and nothing of them is copied into Zonebound.
+
+Built with AI assistance (Claude); designed, reviewed and tested by Decoupled Lane Studio.

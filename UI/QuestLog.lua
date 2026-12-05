@@ -16,6 +16,7 @@ local listRows, usedList = {}, 0
 local detail = {}
 local rewardButtons = {}
 local selected
+local textCache, rewardCache = {}, {} -- per quest: reading them selects the quest in the game's log
 
 local SECTION_TITLES = { here = "Here", zone = "This zone", nearby = "Nearby", pinned = "Pinned", dungeon = "Dungeon" }
 
@@ -231,7 +232,8 @@ local function drawDetails()
     for _, o in ipairs(e.objectives) do
         p(S.Wrap(W.Color(o.finished and "done" or "text"), "- " .. (o.text or "")))
     end
-    local desc, summary = ns.QuestAPI.GetText(e.questID)
+    if not textCache[e.questID] then textCache[e.questID] = { ns.QuestAPI.GetText(e.questID) } end
+    local desc, summary = textCache[e.questID][1], textCache[e.questID][2]
     if summary and summary ~= "" then p(" "); p(summary) end
     if desc and desc ~= "" then
         p(" ")
@@ -242,7 +244,8 @@ local function drawDetails()
     W.SetRole(detail.body, "text")
     local y = detail.body:GetStringHeight() + 34
 
-    local r = ns.QuestAPI.GetRewards(e.questID)
+    if rewardCache[e.questID] == nil then rewardCache[e.questID] = ns.QuestAPI.GetRewards(e.questID) or false end
+    local r = rewardCache[e.questID] or nil
     if r and (#r.items > 0 or #r.choices > 0 or (r.money and r.money > 0)) then
         detail.rewards:ClearAllPoints()
         detail.rewards:SetPoint("TOPLEFT", detailChild, "TOPLEFT", 4, -y)
@@ -438,5 +441,9 @@ end
 function Log.Start()
     build()
     Log.ApplySettings()
-    ns.Listen("MODEL_UPDATED", function() ns.Throttle("log", 0.15, Log.Refresh) end)
+    ns.Listen("MODEL_UPDATED", function()
+        for q in pairs(textCache) do if not ns.Model.log[q] then textCache[q] = nil end end
+        for q in pairs(rewardCache) do if not ns.Model.log[q] then rewardCache[q] = nil end end
+        ns.Throttle("log", 0.15, Log.Refresh)
+    end)
 end

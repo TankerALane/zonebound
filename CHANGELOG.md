@@ -1,0 +1,22 @@
+# Changelog
+
+## v0.1.0
+
+First release, for WoW: Forever.
+
+- Zone-aware tracker with Here, This zone, Pinned, Nearby (beta) and Dungeon sections.
+- Quests are placed by their unfinished objective locations and their turn-in (from
+  Questie / QuestieDB), with the quest-log header as a fallback.
+- Zone memory: first visit tracks the zone's quests; untracked quests stay untracked when
+  you return; quests picked up elsewhere are added; pinned quests stay tracked everywhere.
+  Track mode (changes watched quests, so Questie's map follows) or Filter only.
+- All Quests view: every quest collapsed to one line, closest first (distance from your
+  position to the nearest unfinished objective or turn-in), re-sorted every 2 seconds
+  while visible. Falls back to level order where your position isn't available
+  (instances) or without Questie / QuestieDB.
+- Quest log window replacing L: current zone or all quests, search, quest text, rewards,
+  zones and why, Share / Abandon / Track / Pin / Show on map.
+- Configurable click bindings for the tracker and the log.
+- Replaces Questie's tracker and the default tracker (restored exactly when turned off).
+- Native, Plain and Parchment looks; minimap button and Data Broker launcher.
+- Combat-safe quest item buttons.

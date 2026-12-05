@@ -6,14 +6,7 @@ local wow = require("wowmock")
 
 local function loadAddon()
     local env = wow.new()
-    local ns = {}
-    for _, path in ipairs(wow.tocFiles("Zonebound_Camelot.toc")) do
-        local chunk = assert(loadfile(path))
-        setfenv(chunk, env.G)
-        chunk("Zonebound", ns)
-    end
-    ns.debug = true -- Zonebound reports the errors it catches through ns.Debug
-    return env, ns
+    return env, wow.loadAddon(env)
 end
 
 describe("smoke", function()
@@ -25,7 +18,6 @@ describe("smoke", function()
     end)
 
     it("starts without errors and places quests by zone", function()
-        for _, e in ipairs(env.errors) do print(e) end
         assert.is_true(ns.started)
         assert.equal(0, #env.errors)
         assert.equal(12, ns.Model.zone.key)                -- Elwynn Forest
@@ -86,13 +78,7 @@ describe("smoke", function()
 
     it("works without QuestieDB (header fallback)", function()
         local env2 = wow.new({ noQuestie = true })
-        local ns2 = {}
-        for _, path in ipairs(wow.tocFiles("Zonebound_Camelot.toc")) do
-            local chunk = assert(loadfile(path))
-            setfenv(chunk, env2.G)
-            chunk("Zonebound", ns2)
-        end
-        ns2.debug = true
+        local ns2 = wow.loadAddon(env2)
         env2.fire("PLAYER_LOGIN")
         env2.runTimers()
         assert.equal(0, #env2.errors)

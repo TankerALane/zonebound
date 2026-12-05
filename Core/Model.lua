@@ -23,6 +23,7 @@ Model.collapsedHeaders = 0
 local belongsNow = {}    -- quests belonging to the current zone at the last refresh
 local applying = false   -- we are changing watches ourselves
 local lastLog            -- log set at the last refresh (for "new quest" detection)
+local lastAccept = -100  -- GetTime() of the last QUEST_ACCEPTED (the game auto-watches new quests)
 
 local function now()
     return (GetServerTime and GetServerTime()) or time()
@@ -207,6 +208,11 @@ end
 -- Someone else (Blizzard's UI, Questie) changed a watch: treat it as a manual change.
 local function onWatchListChanged()
     if applying or not trackMode() or not Model.zone then return end
+    if GetTime() - lastAccept < 3 then
+        -- The game's own auto-watch of a quest just accepted: let the zone rules decide instead.
+        Model.Refresh()
+        return
+    end
     local watched = watchedSet()
     local key = Model.zone.key
     local changed = false
@@ -330,6 +336,7 @@ function Model.Start()
         "ZONE_CHANGED_NEW_AREA", "PLAYER_ENTERING_WORLD", "PLAYER_LEVEL_UP", "UNIT_QUEST_LOG_CHANGED" }) do
         ns.On(ev, function(event, unit)
             if event == "UNIT_QUEST_LOG_CHANGED" and unit ~= "player" then return end
+            if event == "QUEST_ACCEPTED" then lastAccept = GetTime() end
             if event == "PLAYER_LEVEL_UP" or event == "QUEST_TURNED_IN" then ns.QuestAPI.ClearCaches() end
             Model.Refresh()
         end)

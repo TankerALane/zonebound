@@ -17,6 +17,31 @@ function wow.tocFiles(toc)
     return out
 end
 
+-- Load a file with `G` as its globals (Lua 5.1 setfenv, or 5.2+ load with env).
+function wow.loadfile(path, G)
+    local f = assert(io.open(path, "r"))
+    local src = f:read("*a")
+    f:close()
+    if setfenv then
+        local chunk = assert(loadstring(src, "@" .. path))
+        setfenv(chunk, G)
+        return chunk
+    end
+    return assert(load(src, "@" .. path, "t", G))
+end
+
+-- Load every addon file in TOC order into a new namespace.
+function wow.loadAddon(env)
+    local ns = {}
+    for _, path in ipairs(wow.tocFiles("Zonebound_Camelot.toc")) do
+        if not path:match("^Libs/") then -- the mock provides LibStub and the two libraries
+            wow.loadfile(path, env.G)("Zonebound", ns)
+        end
+    end
+    ns.debug = true -- Zonebound reports the errors it catches through ns.Debug
+    return ns
+end
+
 local NUMERIC = { GetWidth = 200, GetHeight = 20, GetStringHeight = 12, GetStringWidth = 60, GetScale = 1,
     GetEffectiveScale = 1, GetVerticalScroll = 0, GetNumPoints = 1, GetFrameLevel = 1, GetAlpha = 1 }
 
