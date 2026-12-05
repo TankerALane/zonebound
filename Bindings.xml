@@ -1,0 +1,11 @@
+<Bindings>
+    <Binding name="ZONEBOUND_TOGGLE_LOG" header="ZONEBOUND" category="ADDONS">
+        Zonebound_ToggleLog()
+    </Binding>
+    <Binding name="ZONEBOUND_TOGGLE_TRACKER" category="ADDONS">
+        Zonebound_ToggleTracker()
+    </Binding>
+    <Binding name="ZONEBOUND_TOGGLE_VIEW" category="ADDONS">
+        Zonebound_ToggleView()
+    </Binding>
+</Bindings>

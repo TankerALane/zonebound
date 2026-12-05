@@ -100,6 +100,7 @@ ns.PROFILE_DEFAULTS = {
         itemButtons = true,
         showXP = false,
         allowMultiExpand = true,
+        expandOnClick = false,     -- All view: the "Open in log" click expands the row instead
         distanceHint = true,
         bindingTips = true,
         point = { "TOPRIGHT", "UIParent", "TOPRIGHT", -90, -240 },
@@ -261,7 +262,7 @@ if type(CreateFrame) == "function" then
         if ns.Clicks then ns.Clicks.Ensure(ns.db.clicks) end
 
         -- Start order matters: data first, then behaviour, then UI.
-        for _, name in ipairs({ "QuestAPI", "Zones", "QuestieData", "Model", "Takeover", "Styles",
+        for _, name in ipairs({ "QuestAPI", "Zones", "QuestieData", "Clicks", "Model", "Takeover", "W",
             "Tracker", "QuestLog", "Settings", "Broker", "Slash" }) do
             local m = ns[name]
             if m and m.Start then
@@ -278,3 +279,9 @@ if type(CreateFrame) == "function" then
         if not ok then ns.Print("could not start (" .. tostring(err) .. "). Please report this.") end
     end)
 end
+
+-- Key binding labels (Bindings.xml)
+BINDING_HEADER_ZONEBOUND = "Zonebound"
+BINDING_NAME_ZONEBOUND_TOGGLE_LOG = "Toggle quest log"
+BINDING_NAME_ZONEBOUND_TOGGLE_TRACKER = "Show/hide tracker"
+BINDING_NAME_ZONEBOUND_TOGGLE_VIEW = "Tracker: zone / all quests"

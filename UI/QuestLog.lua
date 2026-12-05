@@ -1,0 +1,442 @@
+-- UI/QuestLog.lua
+-- The quest log window (replaces L when "Replace quest log" is on).
+-- Left: quests grouped like the tracker (Current zone) or by log header (All quests), with
+-- search. Right: the selected quest's text, objectives, rewards and the zones it belongs to.
+
+local _, ns = ...
+
+local Log = {}
+ns.QuestLog = Log
+
+local W = ns.W
+local frame, listScroll, listChild, detailScroll, detailChild
+local scopeZone, scopeAll, search, countText, titleText
+local buttons = {}
+local listRows, usedList = {}, 0
+local detail = {}
+local rewardButtons = {}
+local selected
+
+local SECTION_TITLES = { here = "Here", zone = "This zone", nearby = "Nearby", pinned = "Pinned", dungeon = "Dungeon" }
+
+local function opt() return ns.db.log end
+
+---------------------------------------------------------------------------
+-- List
+---------------------------------------------------------------------------
+
+local function listRow()
+    usedList = usedList + 1
+    local r = listRows[usedList]
+    if not r then
+        r = CreateFrame("Button", nil, listChild)
+        r:SetHeight(18)
+        r:RegisterForClicks("LeftButtonUp", "RightButtonUp", "MiddleButtonUp")
+        r.sel = r:CreateTexture(nil, "BACKGROUND")
+        r.sel:SetAllPoints()
+        r.hl = r:CreateTexture(nil, "HIGHLIGHT")
+        r.hl:SetAllPoints()
+        r.text = W.Text(r, "body")
+        r.text:SetPoint("LEFT", 4, 0)
+        r.text:SetPoint("RIGHT", -4, 0)
+        r.text:SetWordWrap(false)
+        r:SetScript("OnClick", function(self, button)
+            if self.questID then
+                ns.Clicks.Click("log", self.questID, button, self)
+            elseif self.header then
+                ns.char.collapsed["log:" .. self.header] = not ns.char.collapsed["log:" .. self.header] or nil
+                Log.Refresh()
+            end
+        end)
+        r:SetScript("OnEnter", function(self)
+            if not (self.questID and opt().bindingTips) then return end
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText("Click actions", 1, 0.82, 0)
+            for _, l in ipairs(ns.Clicks.Describe(ns.db.clicks.log)) do GameTooltip:AddLine(l, 0.6, 0.8, 1) end
+            GameTooltip:Show()
+        end)
+        r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        listRows[usedList] = r
+    end
+    r:Show()
+    return r
+end
+
+local function matches(e, q)
+    if not q then return true end
+    if (e.title or ""):lower():find(q, 1, true) then return true end
+    for _, o in ipairs(e.objectives or {}) do
+        if (o.text or ""):lower():find(q, 1, true) then return true end
+    end
+    return false
+end
+
+local function drawList()
+    for i = 1, #listRows do
+        listRows[i]:Hide()
+        listRows[i].questID, listRows[i].header = nil, nil
+    end
+    usedList = 0
+    local q = search:GetText()
+    q = q and q:lower():gsub("^%s+", ""):gsub("%s+$", "") or ""
+    if q == "" then q = nil end
+    local groups = {}
+    if opt().scope == "zone" then
+        -- Every quest of the zone (tracked or not), grouped like the tracker.
+        local all = {}
+        for _, e in ipairs(ns.Model.entries) do all[e.questID] = true end
+        local secs = ns.Tracking.Sections(ns.Model.entries, {
+            current = ns.Model.zone and ns.Model.zone.key, inInstance = ns.Model.zone and ns.Model.zone.instance,
+            dungeonMode = ns.db.rules.dungeonMode, shown = all, pinned = ns.char.pinned, hidden = {},
+            nearby = ns.db.rules.nearby, adjacent = ns.db.rules.nearby and ns.Model.zone
+                and type(ns.Model.zone.key) == "number" and ns.Zones.Adjacent(ns.Model.zone.key) or {},
+            enabled = {},
+        })
+        for _, s in ipairs(secs) do
+            groups[#groups + 1] = { title = SECTION_TITLES[s.key] or s.key, items = s.items }
+        end
+    else
+        local byHeader, order = {}, {}
+        for _, e in ipairs(ns.Model.entries) do
+            local h = e.header or "Other"
+            if not byHeader[h] then
+                byHeader[h] = {}
+                order[#order + 1] = h
+            end
+            table.insert(byHeader[h], e)
+        end
+        table.sort(order)
+        for _, h in ipairs(order) do groups[#groups + 1] = { title = h, items = byHeader[h] } end
+    end
+    local y = 0
+    local width = listScroll:GetWidth()
+    local a = ns.Styles.Accent(ns.db.style)
+    for _, g in ipairs(groups) do
+        local visible = {}
+        for _, e in ipairs(g.items) do if matches(e, q) then visible[#visible + 1] = e end end
+        if #visible > 0 then
+            local collapsed = ns.char.collapsed["log:" .. g.title] and not q
+            local h = listRow()
+            h.header = g.title
+            h:SetPoint("TOPLEFT", listChild, "TOPLEFT", 0, -y)
+            h:SetWidth(width)
+            h.text:SetFontObject(W.Font("header"))
+            h.text:SetText((collapsed and "+ " or "- ") .. g.title)
+            W.SetRole(h.text, "section")
+            h.sel:SetColorTexture(0, 0, 0, 0)
+            h.hl:SetColorTexture(a[1], a[2], a[3], 0.1)
+            y = y + 20
+            if not collapsed then
+                ns.Tracking.Sort(visible, ns.db.tracker.sort, ns.db.tracker.completed)
+                for _, e in ipairs(visible) do
+                    local r = listRow()
+                    r.questID = e.questID
+                    r:SetPoint("TOPLEFT", listChild, "TOPLEFT", 0, -y)
+                    r:SetWidth(width)
+                    r.text:SetFontObject(W.Font("body"))
+                    local c = W.DifficultyColor(e)
+                    local text = "  " .. W.TitleText(e)
+                    if e.complete == 1 then text = text .. " " .. ns.Styles.Wrap(W.Color("ready"), "(ready)") end
+                    if ns.char.pinned[e.questID] then text = text .. " |cff4cd3b6*|r" end
+                    r.text:SetText(text)
+                    local tracked = ns.Model.IsTracked(e.questID)
+                    r.text:SetTextColor(c[1], c[2], c[3], tracked and 1 or 0.6)
+                    r.sel:SetColorTexture(a[1], a[2], a[3], e.questID == selected and 0.25 or 0)
+                    r.hl:SetColorTexture(a[1], a[2], a[3], 0.12)
+                    y = y + 18
+                end
+            end
+        end
+    end
+    listChild:SetHeight(math.max(1, y))
+    W.ClampScroll(listScroll, listChild)
+end
+
+---------------------------------------------------------------------------
+-- Details
+---------------------------------------------------------------------------
+
+local function rewardButton(i)
+    local b = rewardButtons[i]
+    if not b then
+        b = CreateFrame("Button", nil, detailChild)
+        b:SetSize(150, 26)
+        b.icon = b:CreateTexture(nil, "ARTWORK")
+        b.icon:SetSize(24, 24)
+        b.icon:SetPoint("LEFT")
+        b.name = W.Text(b, "small")
+        b.name:SetPoint("LEFT", b.icon, "RIGHT", 4, 0)
+        b.name:SetPoint("RIGHT")
+        b.count = b:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")
+        b.count:SetPoint("BOTTOMRIGHT", b.icon, "BOTTOMRIGHT", 0, 0)
+        b:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            if self.itemID then
+                GameTooltip:SetItemByID(self.itemID)
+            elseif self.kind and selected then
+                ns.QuestAPI.WithSelected(selected, function() GameTooltip:SetQuestLogItem(self.kind, self.index) end)
+            end
+            GameTooltip:Show()
+        end)
+        b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        rewardButtons[i] = b
+    end
+    b:Show()
+    return b
+end
+
+local function drawDetails()
+    for _, b in ipairs(rewardButtons) do b:Hide() end
+    local e = selected and ns.Model.byID[selected]
+    local width = detailScroll:GetWidth() - 8
+    detail.body:SetWidth(width)
+    if not e then
+        detail.title:SetText("")
+        detail.body:SetText("Select a quest.")
+        detailChild:SetHeight(40)
+        for _, b in pairs(buttons) do b:Disable() end
+        return
+    end
+    for _, b in pairs(buttons) do b:Enable() end
+    if not ns.QuestAPI.CanShare(e.questID) then buttons.share:Disable() end
+    buttons.track:SetLabel(ns.Model.IsTracked(e.questID) and "Untrack" or "Track")
+    buttons.pin:SetLabel(ns.char.pinned[e.questID] and "Unpin" or "Pin")
+
+    local c = W.DifficultyColor(e)
+    detail.title:SetText(W.TitleText(e))
+    detail.title:SetTextColor(c[1], c[2], c[3])
+
+    local S, out = ns.Styles, {}
+    local heading = S.Hex(W.Color("heading"))
+    local function h(t) out[#out + 1] = heading .. t .. "|r" end
+    local function p(t) out[#out + 1] = t end
+    if e.complete == 1 then p(S.Wrap(W.Color("ready"), "Ready to turn in")) end
+    if e.complete == -1 then p("|cffff4040Failed|r") end
+    p(string.format("Level %d%s", e.level or 0, e.xp and ("   " .. e.xp .. " XP") or ""))
+
+    local zoneLines = {}
+    for _, key in ipairs(ns.Model.ZoneList(e)) do
+        local reasons = ns.ZoneResolver.Reasons(e.zones, key)
+        zoneLines[#zoneLines + 1] = ns.Zones.Name(key) .. (#reasons > 0 and (" (" .. table.concat(reasons, ", ") .. ")") or "")
+    end
+    p(" ")
+    h("Zones")
+    p(#zoneLines > 0 and table.concat(zoneLines, "\n") or "No zone known for this quest.")
+    if not ns.QuestieData.Available() then
+        p(S.Wrap(W.Color("muted"), "Install Questie or QuestieDB for objective and turn-in matching."))
+    end
+    p(" ")
+    h("Objectives")
+    if #e.objectives == 0 then p("-") end
+    for _, o in ipairs(e.objectives) do
+        p(S.Wrap(W.Color(o.finished and "done" or "text"), "- " .. (o.text or "")))
+    end
+    local desc, summary = ns.QuestAPI.GetText(e.questID)
+    if summary and summary ~= "" then p(" "); p(summary) end
+    if desc and desc ~= "" then
+        p(" ")
+        h("Description")
+        p(desc)
+    end
+    detail.body:SetText(table.concat(out, "\n"))
+    W.SetRole(detail.body, "text")
+    local y = detail.body:GetStringHeight() + 34
+
+    local r = ns.QuestAPI.GetRewards(e.questID)
+    if r and (#r.items > 0 or #r.choices > 0 or (r.money and r.money > 0)) then
+        detail.rewards:ClearAllPoints()
+        detail.rewards:SetPoint("TOPLEFT", detailChild, "TOPLEFT", 4, -y)
+        local money = r.money and r.money > 0 and GetCoinTextureString and ("   " .. GetCoinTextureString(r.money)) or ""
+        detail.rewards:SetText(heading .. "Rewards|r" .. money)
+        detail.rewards:Show()
+        y = y + 20
+        local n = 0
+        local function place(list, kind, label)
+            if #list == 0 then return end
+            n = n + 1
+            local b = rewardButton(n)
+            b.icon:SetTexture(nil)
+            b.name:SetText(label)
+            W.SetRole(b.name, "muted")
+            b.itemID, b.kind = nil, nil
+            b:ClearAllPoints()
+            b:SetPoint("TOPLEFT", detailChild, "TOPLEFT", 4, -y)
+            y = y + 22
+            for i, it in ipairs(list) do
+                n = n + 1
+                local rb = rewardButton(n)
+                rb.icon:SetTexture(it.texture)
+                rb.name:SetText(it.name or "")
+                W.SetRole(rb.name, "text")
+                rb.count:SetText((it.count or 0) > 1 and it.count or "")
+                rb.itemID, rb.kind, rb.index = it.itemID, kind, it.index
+                rb:ClearAllPoints()
+                local col = (i - 1) % 2
+                rb:SetPoint("TOPLEFT", detailChild, "TOPLEFT", 4 + col * 160, -y)
+                if col == 1 or i == #list then y = y + 28 end
+            end
+        end
+        place(r.choices, "choice", "Choose one:")
+        place(r.items, "reward", "You will receive:")
+    else
+        detail.rewards:Hide()
+    end
+    detailChild:SetHeight(y + 10)
+    detailScroll:SetVerticalScroll(0)
+end
+
+---------------------------------------------------------------------------
+-- Window
+---------------------------------------------------------------------------
+
+local function updateHeader()
+    local state = ns.Tracking.LogState(ns.Model.count, ns.Model.max)
+    countText:SetText(ns.Styles.Hex(ns.Styles.USAGE_COLORS[state]) .. ns.Model.count .. "/" .. ns.Model.max .. "|r")
+    titleText:SetText("Zonebound" .. (ns.Model.zone and ("  |cffffffff" .. (ns.Model.zone.name or "") .. "|r") or ""))
+    scopeZone:SetAlpha(opt().scope == "zone" and 1 or 0.55)
+    scopeAll:SetAlpha(opt().scope == "all" and 1 or 0.55)
+end
+
+function Log.Refresh()
+    if not frame or not frame:IsShown() then return end
+    if selected and not ns.Model.byID[selected] then selected = nil end
+    updateHeader()
+    drawList()
+    drawDetails()
+end
+
+function Log.ApplySettings()
+    if not frame then return end
+    W.Backdrop(frame, "window")
+    W.SetRole(titleText, "heading")
+    for _, b in pairs(buttons) do b:Restyle() end
+    scopeZone:Restyle()
+    scopeAll:Restyle()
+    Log.blizzButton:Restyle()
+    Log.Refresh()
+end
+
+local function action(name)
+    return function()
+        if selected then ns.Clicks.Run(name, selected, nil, "log") end
+    end
+end
+
+local function build()
+    frame = CreateFrame("Frame", "ZoneboundQuestLog", UIParent)
+    frame:SetSize(780, 520)
+    frame:SetPoint("CENTER", 0, 40)
+    frame:SetFrameStrata("HIGH")
+    frame:SetMovable(true)
+    frame:EnableMouse(true)
+    frame:SetClampedToScreen(true)
+    frame:RegisterForDrag("LeftButton")
+    frame:SetScript("OnDragStart", frame.StartMoving)
+    frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
+    frame:Hide()
+    tinsert(UISpecialFrames, "ZoneboundQuestLog")
+    frame:SetScript("OnShow", function() Log.Refresh() end)
+
+    titleText = W.Text(frame, "large")
+    titleText:SetPoint("TOPLEFT", 12, -10)
+    countText = W.Text(frame, "title")
+    countText:SetPoint("LEFT", titleText, "RIGHT", 12, 0)
+
+    local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
+    close:SetPoint("TOPRIGHT", 2, 2)
+    local blizz = W.Button(frame, "Blizzard log", 90, 20, function()
+        frame:Hide()
+        ns.Takeover.OpenBlizzardLog()
+    end)
+    blizz:SetPoint("RIGHT", close, "LEFT", -4, 0)
+    Log.blizzButton = blizz
+
+    scopeZone = W.Button(frame, "Current zone", 100, 20, function()
+        opt().scope = "zone"
+        Log.Refresh()
+    end)
+    scopeZone:SetPoint("TOPLEFT", 12, -36)
+    scopeAll = W.Button(frame, "All quests", 90, 20, function()
+        opt().scope = "all"
+        Log.Refresh()
+    end)
+    scopeAll:SetPoint("LEFT", scopeZone, "RIGHT", 4, 0)
+
+    local ok, box = pcall(CreateFrame, "EditBox", nil, frame, "SearchBoxTemplate")
+    search = ok and box or CreateFrame("EditBox", nil, frame, "InputBoxTemplate")
+    search:SetSize(260, 20)
+    search:SetPoint("TOPLEFT", scopeZone, "BOTTOMLEFT", 6, -6)
+    search:SetAutoFocus(false)
+    search:HookScript("OnTextChanged", function() drawList() end)
+
+    listScroll, listChild = W.Scroll(frame)
+    listScroll:SetPoint("TOPLEFT", 10, -90)
+    listScroll:SetPoint("BOTTOMLEFT", 10, 44)
+    listScroll:SetWidth(290)
+
+    local divider = frame:CreateTexture(nil, "ARTWORK")
+    divider:SetColorTexture(1, 1, 1, 0.12)
+    divider:SetWidth(1)
+    divider:SetPoint("TOPLEFT", listScroll, "TOPRIGHT", 6, 50)
+    divider:SetPoint("BOTTOMLEFT", listScroll, "BOTTOMRIGHT", 6, 0)
+
+    detailScroll, detailChild = W.Scroll(frame)
+    detailScroll:SetPoint("TOPLEFT", listScroll, "TOPRIGHT", 14, 50)
+    detailScroll:SetPoint("BOTTOMRIGHT", -12, 44)
+    detail.title = W.Text(detailChild, "large")
+    detail.title:SetPoint("TOPLEFT", 4, -4)
+    detail.title:SetPoint("RIGHT", -4, 0)
+    detail.body = W.Text(detailChild, "body")
+    detail.body:SetPoint("TOPLEFT", detail.title, "BOTTOMLEFT", 0, -8)
+    detail.body:SetJustifyV("TOP")
+    detail.body:SetSpacing(2)
+    detail.rewards = W.Text(detailChild, "title")
+
+    local x = 0
+    for _, spec in ipairs({
+        { "share", "Share" }, { "abandon", "Abandon" }, { "track", "Track" }, { "pin", "Pin" }, { "map", "Show on map" },
+    }) do
+        local key = spec[1]
+        local fn = key == "track" and function()
+            if selected then ns.Clicks.Run(ns.Model.IsTracked(selected) and "untrack" or "track", selected, nil, "log") end
+        end or action(key)
+        local b = W.Button(frame, spec[2], 96, 22, fn)
+        b:SetPoint("BOTTOMLEFT", detailScroll, "BOTTOMLEFT", x, -34)
+        x = x + 100
+        buttons[key] = b
+    end
+end
+
+function Log.Show()
+    if not frame then return end
+    frame:Show()
+end
+
+function Log.Toggle()
+    if not frame then return end
+    frame:SetShown(not frame:IsShown())
+end
+
+function Log.ShowQuest(questID)
+    if not frame then return end
+    selected = questID
+    local e = ns.Model.byID[questID]
+    -- Make sure the quest is visible in the list.
+    if e and opt().scope == "zone" and not (ns.Model.zone and e.zones[ns.Model.zone.key])
+        and not ns.char.pinned[questID] then
+        opt().scope = "all"
+    end
+    frame:Show()
+    Log.Refresh()
+end
+
+function Log.Select(questID)
+    selected = questID
+    Log.Refresh()
+end
+
+function Log.Start()
+    build()
+    Log.ApplySettings()
+    ns.Listen("MODEL_UPDATED", function() ns.Throttle("log", 0.15, Log.Refresh) end)
+end

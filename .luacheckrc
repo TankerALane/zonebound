@@ -29,7 +29,8 @@ read_globals = {
     "date", "issecretvalue", "time", "tinsert", "unpack", "GetCoinTextureString", "hooksecurefunc",
     "MouseIsOver", "GetMouseFocus", "GetItemCount", "C_Item", "SettingsPanel", "ColorPickerFrame",
     "UIDropDownMenu_Initialize", "loadstring", "WorldMapFrame", "QuestMapFrame_OpenToQuestDetails",
-    "GetItemInfo", "BackdropTemplateMixin", "Minimap",
+    "GetItemInfo", "BackdropTemplateMixin", "Minimap", "CreateColor", "CreateFont", "GetBuildInfo",
+    "GetCoinTextureString",
 }
 
 files["tests/"] = { std = "+busted", globals = { "assert" } }

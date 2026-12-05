@@ -1,0 +1,640 @@
+-- UI/Tracker.lua
+-- The on-screen tracker. Two views:
+--   zone - sections Here / This zone / Nearby / Pinned (Dungeon inside an instance)
+--   all  - every quest in the log, collapsed rows, closest first (section 5a)
+--
+-- Redraws on MODEL_UPDATED (coalesced). Distances are polled every 2 s only while the All
+-- view (or distance sort) is visible, and the order is not changed while the mouse is over
+-- the tracker. Quest item buttons are secure: they are created, moved, shown and hidden only
+-- out of combat; during combat only text changes are applied and the layout waits for
+-- PLAYER_REGEN_ENABLED.
+
+local _, ns = ...
+
+local Tracker = {}
+ns.Tracker = Tracker
+
+local W, T = ns.W, ns.Tracking
+local root, frame, header, scroll, content
+local zoneText, countText, viewButton, collapseButton, noteText, grip
+local rows, sections, items = {}, {}, {}
+local usedRows, usedSections, usedItems = 0, 0, 0
+local pollTicker, fadeTicker
+local ITEM_SIZE = 22
+local PAD = 4
+
+local function opt() return ns.db.tracker end
+
+---------------------------------------------------------------------------
+-- Pools
+---------------------------------------------------------------------------
+
+local function onRowClick(self, button)
+    if not self.questID then return end
+    if opt().view == "all" and self.isAllRow then
+        local action = ns.Clicks.Resolve(ns.db.clicks.tracker, button, IsShiftKeyDown(), IsControlKeyDown(), IsAltKeyDown())
+        if action == "open" and opt().expandOnClick then
+            T.ToggleExpanded(ns.char.expanded, self.questID, opt().allowMultiExpand)
+            Tracker.Refresh()
+            return
+        end
+    end
+    ns.Clicks.Click("tracker", self.questID, button, self)
+end
+
+local function rowTooltip(self)
+    local e = self.questID and ns.Model.byID[self.questID]
+    if not e then return end
+    GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+    local c = W.DifficultyColor(e)
+    GameTooltip:SetText(W.TitleText(e), c[1], c[2], c[3])
+    local names = {}
+    for _, key in ipairs(ns.Model.ZoneList(e)) do names[#names + 1] = ns.Zones.Name(key) end
+    if #names > 0 then GameTooltip:AddLine(table.concat(names, ", "), 0.8, 0.8, 0.8, true) end
+    if e.xp then GameTooltip:AddLine(e.xp .. " XP", 0.6, 0.8, 1) end
+    if ns.char.pinned[e.questID] then GameTooltip:AddLine("Pinned", 0.3, 0.83, 0.71) end
+    if opt().bindingTips then
+        GameTooltip:AddLine(" ")
+        for _, l in ipairs(ns.Clicks.Describe(ns.db.clicks.tracker)) do GameTooltip:AddLine(l, 0.6, 0.8, 1) end
+    end
+    GameTooltip:Show()
+end
+
+local function newRow()
+    local r = CreateFrame("Button", nil, content)
+    r:RegisterForClicks("LeftButtonUp", "RightButtonUp", "MiddleButtonUp")
+    r:SetScript("OnClick", onRowClick)
+    r:SetScript("OnEnter", rowTooltip)
+    r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    r.hl = r:CreateTexture(nil, "HIGHLIGHT")
+    r.hl:SetAllPoints()
+    r.glow = r:CreateTexture(nil, "BACKGROUND")
+    r.glow:SetAllPoints()
+    r.glow:SetTexture("Interface\\Buttons\\WHITE8x8")
+    r.arrow = CreateFrame("Button", nil, r)
+    r.arrow:SetSize(14, 14)
+    r.arrow.tex = r.arrow:CreateTexture(nil, "ARTWORK")
+    r.arrow.tex:SetAllPoints()
+    r.arrow:SetScript("OnClick", function()
+        if r.questID then
+            T.ToggleExpanded(ns.char.expanded, r.questID, opt().allowMultiExpand)
+            Tracker.Refresh()
+        end
+    end)
+    r.title = W.Text(r, "title")
+    r.title:SetWordWrap(false)
+    r.right = W.Text(r, "small")
+    r.right:SetJustifyH("RIGHT")
+    r.lines = {}
+    return r
+end
+
+local function getRow()
+    usedRows = usedRows + 1
+    local r = rows[usedRows]
+    if not r then
+        r = newRow()
+        rows[usedRows] = r
+    end
+    r:Show()
+    return r
+end
+
+local function rowLine(r, i)
+    local fs = r.lines[i]
+    if not fs then
+        fs = W.Text(r, "body")
+        fs:SetWordWrap(true)
+        r.lines[i] = fs
+    end
+    fs:Show()
+    return fs
+end
+
+local function getSection()
+    usedSections = usedSections + 1
+    local s = sections[usedSections]
+    if not s then
+        s = CreateFrame("Button", nil, content)
+        s.text = W.Text(s, "header")
+        s.text:SetPoint("LEFT", 2, 0)
+        s.hl = s:CreateTexture(nil, "HIGHLIGHT")
+        s.hl:SetAllPoints()
+        s:SetScript("OnClick", function(self)
+            ns.char.collapsed[self.key] = not ns.char.collapsed[self.key] or nil
+            Tracker.Refresh()
+        end)
+        sections[usedSections] = s
+    end
+    s:Show()
+    return s
+end
+
+-- Secure quest item button (created out of combat only).
+local function getItemButton()
+    if InCombatLockdown() then return nil end
+    usedItems = usedItems + 1
+    local b = items[usedItems]
+    if not b then
+        b = CreateFrame("Button", "ZoneboundItemButton" .. usedItems, content, "SecureActionButtonTemplate")
+        b:SetSize(ITEM_SIZE, ITEM_SIZE)
+        b:RegisterForClicks("AnyUp", "AnyDown")
+        b:SetAttribute("type", "item")
+        b.icon = b:CreateTexture(nil, "ARTWORK")
+        b.icon:SetAllPoints()
+        b.count = b:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")
+        b.count:SetPoint("BOTTOMRIGHT", -1, 1)
+        b.cd = CreateFrame("Cooldown", nil, b, "CooldownFrameTemplate")
+        b.cd:SetAllPoints()
+        b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+        b:SetScript("OnEnter", function(self)
+            if not self.itemID then return end
+            GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+            GameTooltip:SetItemByID(self.itemID)
+            GameTooltip:Show()
+        end)
+        b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        items[usedItems] = b
+    end
+    return b
+end
+
+local function releaseAll()
+    for i = 1, #rows do
+        local r = rows[i]
+        r:Hide()
+        r.questID = nil
+        for _, fs in ipairs(r.lines) do fs:Hide() end
+    end
+    for i = 1, #sections do sections[i]:Hide() end
+    usedRows, usedSections = 0, 0
+    if not InCombatLockdown() then
+        for i = 1, #items do items[i]:Hide(); items[i]:ClearAllPoints() end
+        usedItems = 0
+    end
+end
+
+---------------------------------------------------------------------------
+-- Drawing
+---------------------------------------------------------------------------
+
+local SECTION_TITLES = { here = "Here", zone = "This zone", nearby = "Nearby", pinned = "Pinned", dungeon = "Dungeon" }
+
+local function lineHeight()
+    return (ns.db.style.fontSize or 12) + 3
+end
+
+-- Item button for a quest row (or nil): placed at the row's right edge.
+local function attachItem(r, e, y)
+    if not opt().itemButtons then return false end
+    local itemID, texture, _, showWhenComplete = ns.QuestAPI.SpecialItem(e.questID)
+    if not itemID or (e.complete == 1 and not showWhenComplete) then return false end
+    if InCombatLockdown() then
+        Tracker.needLayout = true
+        return false
+    end
+    local b = getItemButton()
+    if not b then return false end
+    b.itemID = itemID
+    b:SetAttribute("item", "item:" .. itemID)
+    b.icon:SetTexture(texture or (C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(itemID)))
+    local n = GetItemCount and GetItemCount(itemID) or 0
+    b.count:SetText(n > 1 and n or "")
+    b:ClearAllPoints()
+    b:SetPoint("TOPRIGHT", content, "TOPRIGHT", -2, -y - 1)
+    b:Show()
+    r.item = b
+    return true
+end
+
+local function objectiveColor(o)
+    return o.finished and "done" or "objective"
+end
+
+-- Draw one quest row at y. expanded: show objectives (zone view: always). Returns height.
+local function drawQuest(e, y, width, opts)
+    local r = getRow()
+    r.questID = e.questID
+    r.isAllRow = opts.all
+    r.item = nil
+    local lh = lineHeight()
+    local a = ns.Styles.Accent(ns.db.style)
+    r.hl:SetColorTexture(a[1], a[2], a[3], 0.12)
+    r:ClearAllPoints()
+    r:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -y)
+    r:SetWidth(width)
+
+    local left = PAD
+    if opts.all then
+        r.arrow:Show()
+        r.arrow:ClearAllPoints()
+        r.arrow:SetPoint("TOPLEFT", r, "TOPLEFT", 2, -1)
+        r.arrow.tex:SetTexture(opts.expanded and "Interface\\Buttons\\UI-MinusButton-Up"
+            or "Interface\\Buttons\\UI-PlusButton-Up")
+        left = 18
+    else
+        r.arrow:Hide()
+    end
+
+    local hasItem = (not opts.all or opts.expanded) and attachItem(r, e, y)
+    local rightPad = hasItem and (ITEM_SIZE + 6) or PAD
+
+    -- Right text: distance hint (All view) or XP.
+    local right = ""
+    if opts.all and opt().distanceHint then
+        right = opts.hint or ""
+    elseif opt().showXP and e.xp then
+        right = e.xp .. " xp"
+    end
+    if ns.char.pinned[e.questID] then right = (right ~= "" and right .. " " or "") .. "|cff4cd3b6*|r" end
+    r.right:SetText(right)
+    W.SetRole(r.right, "muted")
+    r.right:ClearAllPoints()
+    r.right:SetPoint("TOPRIGHT", r, "TOPRIGHT", -rightPad, -1)
+
+    local c = W.DifficultyColor(e)
+    r.title:SetText(W.TitleText(e))
+    r.title:SetTextColor(c[1], c[2], c[3])
+    r.title:ClearAllPoints()
+    r.title:SetPoint("TOPLEFT", r, "TOPLEFT", left, -1)
+    r.title:SetPoint("RIGHT", r.right, "LEFT", -4, 0)
+
+    local h = lh + 2
+    local n = 0
+    local function addLine(text, role)
+        n = n + 1
+        local fs = rowLine(r, n)
+        fs:SetText(text)
+        W.SetRole(fs, role)
+        fs:ClearAllPoints()
+        fs:SetPoint("TOPLEFT", r, "TOPLEFT", left + 10, -h)
+        fs:SetPoint("RIGHT", r, "RIGHT", -rightPad, 0)
+        h = h + math.max(lh, fs:GetStringHeight() + 1)
+    end
+
+    local ready = e.complete == 1
+    if ready then
+        r.glow:Show()
+        local rc = W.Color("ready")
+        r.glow:SetColorTexture(1, 1, 1, 1)
+        local ok = CreateColor and pcall(r.glow.SetGradient, r.glow, "HORIZONTAL",
+            CreateColor(rc[1], rc[2], rc[3], 0.25), CreateColor(rc[1], rc[2], rc[3], 0))
+        if not ok then r.glow:SetColorTexture(rc[1], rc[2], rc[3], 0.15) end
+    else
+        r.glow:Hide()
+    end
+
+    if opts.all and not opts.expanded then
+        if ready then
+            r.title:SetText(W.TitleText(e) .. "  " .. ns.Styles.Wrap(W.Color("ready"), "(ready)"))
+        end
+    else
+        if ready then addLine("Ready to turn in", "ready") end
+        if e.complete == -1 then addLine("Failed", "muted") end
+        if not ready or opt().completedObjectives then
+            for _, o in ipairs(e.objectives) do
+                if o.text and o.text ~= "" then addLine("- " .. o.text, objectiveColor(o)) end
+            end
+        end
+        if opts.all then
+            local names = {}
+            for _, key in ipairs(ns.Model.ZoneList(e)) do names[#names + 1] = ns.Zones.Name(key) end
+            if #names > 0 then addLine(table.concat(names, ", "), "muted") end
+        end
+    end
+    for i = n + 1, #r.lines do r.lines[i]:Hide() end
+    r.lineCount = n
+    if hasItem then h = math.max(h, ITEM_SIZE + 4) end
+    h = h + 2
+    r:SetHeight(h)
+    return h
+end
+
+local function drawSection(key, count, y, width)
+    local s = getSection()
+    s.key = key
+    s:ClearAllPoints()
+    s:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -y)
+    s:SetSize(width, lineHeight() + 4)
+    local a = ns.Styles.Accent(ns.db.style)
+    s.hl:SetColorTexture(a[1], a[2], a[3], 0.12)
+    local mark = ns.char.collapsed[key] and "+ " or "- "
+    s.text:SetText(mark .. (SECTION_TITLES[key] or key) .. " (" .. count .. ")")
+    W.SetRole(s.text, "section")
+    return lineHeight() + 6
+end
+
+local function hintFor(e, fallback)
+    if not fallback and e.bucket == 1 and e.distance then return T.DistanceText(e.distance) end
+    if not fallback and e.bucket == 2 then return "Other continent" end
+    local list = ns.Model.ZoneList(e)
+    return list[1] and ns.Zones.Name(list[1]) or ""
+end
+
+local function updateHeader(shownCount)
+    local zone = ns.Model.zone or {}
+    local view = opt().view
+    zoneText:SetText(view == "all" and "All quests" or (zone.name or "?"))
+    W.SetRole(zoneText, "heading")
+    local state = T.LogState(ns.Model.count, ns.Model.max)
+    local uc = ns.Styles.USAGE_COLORS[state]
+    countText:SetText(string.format("%d  %s%d/%d|r", shownCount, ns.Styles.Hex(uc), ns.Model.count, ns.Model.max))
+    countText.state = state
+    viewButton:SetLabel(view == "all" and "Zone" or "All")
+    collapseButton:SetShown(view == "all")
+end
+
+local function layout()
+    if not frame then return end
+    Tracker.needLayout = false
+    releaseAll()
+    local width = opt().width
+    frame:SetWidth(width)
+    content:SetWidth(width)
+    local y = 0
+    local shownCount = 0
+    local all = opt().view == "all"
+    noteText:Hide()
+
+    if ns.char.collapsed.__all then
+        updateHeader(0)
+    elseif all then
+        local havePos = ns.Model.UpdateDistances()
+        local list, fallback = T.SortAll(ns.Model.entries, havePos)
+        if fallback then
+            noteText:SetText("Sorted by level (distance unavailable)")
+            noteText:Show()
+            y = y + lineHeight() + 2
+        end
+        for _, e in ipairs(list) do
+            local expanded = ns.char.expanded[e.questID] == true
+            y = y + drawQuest(e, y, width, { all = true, expanded = expanded, hint = hintFor(e, fallback) })
+        end
+        shownCount = #list
+        updateHeader(shownCount)
+    else
+        if opt().sort == "distance" then ns.Model.UpdateDistances() end
+        for _, sec in ipairs(ns.Model.Sections()) do
+            y = y + drawSection(sec.key, #sec.items, y, width)
+            shownCount = shownCount + #sec.items
+            if not ns.char.collapsed[sec.key] then
+                T.Sort(sec.items, opt().sort, opt().completed)
+                for _, e in ipairs(sec.items) do
+                    y = y + drawQuest(e, y, width, {})
+                end
+            end
+        end
+        if shownCount == 0 and ns.db.general.enabled then
+            noteText:SetText(ns.QuestieData.Available() and "No tracked quests here." or
+                "No tracked quests here. Install Questie or QuestieDB for objective and turn-in matching.")
+            noteText:Show()
+            y = y + lineHeight() * 2
+        end
+        updateHeader(shownCount)
+    end
+    content:SetHeight(math.max(1, y))
+    local h = math.min(y, opt().maxHeight)
+    scroll:SetHeight(math.max(1, h))
+    frame:SetHeight(header:GetHeight() + h + 4)
+    W.ClampScroll(scroll, content)
+end
+
+-- During combat with secure buttons out: only update texts that fit the current layout.
+local function updateTextsOnly()
+    for i = 1, usedRows do
+        local r = rows[i]
+        local e = r.questID and ns.Model.byID[r.questID]
+        if e and r.lineCount and r.lineCount > 0 then
+            local texts = {}
+            if e.complete == 1 then texts[#texts + 1] = { "Ready to turn in", "ready" } end
+            if e.complete ~= 1 or opt().completedObjectives then
+                for _, o in ipairs(e.objectives) do
+                    if o.text and o.text ~= "" then texts[#texts + 1] = { "- " .. o.text, objectiveColor(o) } end
+                end
+            end
+            for j = 1, math.min(#texts, r.lineCount) do
+                r.lines[j]:SetText(texts[j][1])
+                W.SetRole(r.lines[j], texts[j][2])
+            end
+        end
+    end
+end
+
+function Tracker.Refresh()
+    if not frame then return end
+    local show = ns.db.general.enabled and opt().shown
+    if not show then
+        if not InCombatLockdown() or usedItems == 0 then frame:Hide() end
+        return
+    end
+    if InCombatLockdown() and usedItems > 0 then
+        updateTextsOnly()
+        ns.OutOfCombat("trackerLayout", Tracker.Refresh)
+        return
+    end
+    frame:Show()
+    layout()
+    if Tracker.needLayout then ns.OutOfCombat("trackerLayout", Tracker.Refresh) end
+end
+
+local function queueRefresh()
+    ns.Throttle("tracker", 0.1, Tracker.Refresh)
+end
+Tracker.QueueRefresh = queueRefresh
+
+---------------------------------------------------------------------------
+-- Frame
+---------------------------------------------------------------------------
+
+local function savePosition()
+    local point, _, relPoint, x, y = frame:GetPoint(1)
+    opt().point = { point, "UIParent", relPoint, x, y }
+end
+
+local function applyPosition()
+    local p = opt().point
+    frame:ClearAllPoints()
+    frame:SetPoint(p[1] or "TOPRIGHT", UIParent, p[3] or "TOPRIGHT", p[4] or -90, p[5] or -240)
+end
+
+local function logTooltip(self)
+    GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+    GameTooltip:SetText(string.format("Quest log %d/%d", ns.Model.count, ns.Model.max), 1, 0.82, 0)
+    if self.state ~= "ok" then
+        GameTooltip:AddLine("Near the cap. Quests you could drop:", 1, 0.6, 0.1)
+        local drop = T.DropSuggestions(ns.Model.entries, ns.QuestAPI.PlayerLevel(), ns.QuestAPI.GreenRange(), 5)
+        for _, e in ipairs(drop) do
+            local c = W.DifficultyColor(e)
+            GameTooltip:AddDoubleLine(W.TitleText(e), e.xp and (e.xp .. " xp") or "", c[1], c[2], c[3], 0.7, 0.7, 0.7)
+        end
+    end
+    GameTooltip:Show()
+end
+
+function Tracker.ApplySettings()
+    if not frame then return end
+    W.ApplyFonts()
+    frame:SetScale(opt().scale or 1)
+    W.Backdrop(frame, "tracker")
+    viewButton:Restyle()
+    collapseButton:Restyle()
+    frame:SetMovable(true)
+    grip:SetShown(not opt().locked)
+    W.SetRole(noteText, "muted")
+    -- Hide in combat through a state driver (works on a frame holding secure buttons).
+    ns.OutOfCombat("trackerDriver", function()
+        UnregisterStateDriver(root, "visibility")
+        if opt().hideInCombat then
+            RegisterStateDriver(root, "visibility", "[combat] hide; show")
+        else
+            root:Show()
+        end
+    end)
+    Tracker.UpdateTickers()
+    Tracker.Refresh()
+end
+
+function Tracker.UpdateTickers()
+    if pollTicker then pollTicker:Cancel() pollTicker = nil end
+    local needPoll = opt().view == "all" or opt().sort == "distance"
+    if needPoll and opt().shown and ns.db.general.enabled then
+        pollTicker = C_Timer.NewTicker(2, function()
+            if frame:IsVisible() and not frame:IsMouseOver() then
+                ns.Model.UpdateDistances(true)
+                Tracker.Refresh()
+            end
+        end)
+    end
+    if fadeTicker then fadeTicker:Cancel() fadeTicker = nil end
+    if opt().fade then
+        fadeTicker = C_Timer.NewTicker(0.25, function()
+            frame:SetAlpha(frame:IsMouseOver() and 1 or opt().fadeAlpha)
+        end)
+    else
+        frame:SetAlpha(1)
+    end
+end
+
+function Tracker.SetView(view)
+    opt().view = view
+    Tracker.UpdateTickers()
+    Tracker.Refresh()
+    ns.Fire("VIEW_CHANGED", view)
+end
+
+function Tracker.ToggleView()
+    Tracker.SetView(opt().view == "all" and "zone" or "all")
+end
+
+function Tracker.Toggle()
+    opt().shown = not opt().shown
+    Tracker.UpdateTickers()
+    Tracker.Refresh()
+end
+
+function Tracker.CollapseAll()
+    for q in pairs(ns.char.expanded) do ns.char.expanded[q] = nil end
+    Tracker.Refresh()
+end
+
+local function build()
+    root = CreateFrame("Frame", "ZoneboundTrackerRoot", UIParent)
+    root:SetAllPoints(UIParent)
+    root:SetFrameStrata("LOW")
+    frame = CreateFrame("Frame", "ZoneboundTracker", root)
+    frame:SetClampedToScreen(true)
+    frame:SetResizable(true)
+    if frame.SetResizeBounds then frame:SetResizeBounds(180, 60, 600, 2000) end
+    frame:SetSize(opt().width, 100)
+    applyPosition()
+
+    header = CreateFrame("Button", nil, frame)
+    header:SetPoint("TOPLEFT")
+    header:SetPoint("TOPRIGHT")
+    header:SetHeight(22)
+    header:RegisterForDrag("LeftButton")
+    header:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    header:SetScript("OnDragStart", function() if not opt().locked then frame:StartMoving() end end)
+    header:SetScript("OnDragStop", function()
+        frame:StopMovingOrSizing()
+        savePosition()
+    end)
+    header:SetScript("OnClick", function(_, button)
+        if button == "RightButton" then
+            ns.ContextMenu.Open(header, {
+                { text = "Zonebound", isTitle = true },
+                { text = opt().locked and "Unlock" or "Lock", func = function()
+                    opt().locked = not opt().locked
+                    Tracker.ApplySettings()
+                end },
+                { text = "Reset this zone's memory", func = function() ns.Model.ResetZone() end },
+                { text = "Settings", func = function() ns.Settings.Open() end },
+            })
+        else
+            ns.char.collapsed.__all = not ns.char.collapsed.__all or nil
+            Tracker.Refresh()
+        end
+    end)
+
+    zoneText = W.Text(header, "header")
+    zoneText:SetPoint("LEFT", 4, 0)
+    zoneText:SetWordWrap(false)
+    viewButton = W.Button(header, "All", 34, 16, function() Tracker.ToggleView() end)
+    viewButton:SetPoint("RIGHT", -2, 0)
+    W.Tooltip(viewButton, { "Switch view", "Zone quests / All quests (closest first)" })
+    collapseButton = W.Button(header, "-", 16, 16, function() Tracker.CollapseAll() end)
+    collapseButton:SetPoint("RIGHT", viewButton, "LEFT", -3, 0)
+    W.Tooltip(collapseButton, { "Collapse all" })
+    countText = CreateFrame("Button", nil, header)
+    countText:SetSize(70, 18)
+    countText:SetPoint("RIGHT", collapseButton, "LEFT", -4, 0)
+    countText.fs = W.Text(countText, "small")
+    countText.fs:SetPoint("RIGHT")
+    countText.fs:SetJustifyH("RIGHT")
+    function countText:SetText(t) self.fs:SetText(t) end
+    countText:SetScript("OnEnter", logTooltip)
+    countText:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    zoneText:SetPoint("RIGHT", countText, "LEFT", -4, 0)
+
+    noteText = W.Text(frame, "small")
+    noteText:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 6, 0)
+    noteText:SetPoint("RIGHT", -6, 0)
+
+    scroll, content = W.Scroll(frame)
+    scroll:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -2)
+    scroll:SetPoint("RIGHT", frame, "RIGHT", 0, 0)
+    scroll:SetHeight(100)
+
+    grip = CreateFrame("Button", nil, frame)
+    grip:SetSize(12, 12)
+    grip:SetPoint("BOTTOMRIGHT", 0, 0)
+    grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+    grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+    grip:SetScript("OnMouseDown", function() frame:StartSizing("RIGHT") end)
+    grip:SetScript("OnMouseUp", function()
+        frame:StopMovingOrSizing()
+        opt().width = math.floor(frame:GetWidth() + 0.5)
+        savePosition()
+        applyPosition()
+        Tracker.Refresh()
+    end)
+end
+
+function Tracker.Start()
+    opt().view = opt().defaultView or "zone"
+    build()
+    ns.Listen("MODEL_UPDATED", queueRefresh)
+    ns.Listen("ZONE_SWITCHED", function(zone)
+        if opt().collapseInInstance then
+            ns.char.collapsed.__all = zone.instance and true or nil
+        end
+    end)
+    ns.On("PLAYER_REGEN_ENABLED", function() if Tracker.needLayout then queueRefresh() end end)
+    ns.On("BAG_UPDATE_DELAYED", queueRefresh)
+    Tracker.ApplySettings()
+end
+
+-- Global helpers for Bindings.xml.
+function Zonebound_ToggleTracker() Tracker.Toggle() end
+function Zonebound_ToggleView() Tracker.ToggleView() end
+function Zonebound_ToggleLog() ns.QuestLog.Toggle() end

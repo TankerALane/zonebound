@@ -132,3 +132,90 @@ function C.Describe(bindings)
     end
     return out
 end
+
+---------------------------------------------------------------------------
+-- Running actions (game only: called from rows, never at load)
+---------------------------------------------------------------------------
+
+local function insertLink(link)
+    if ChatEdit_InsertLink and ChatEdit_InsertLink(link) then return end
+    if ChatFrame_OpenChat then ChatFrame_OpenChat(link) end
+end
+
+-- The map to open for a quest: its unfinished-objective / turn-in zone (current zone first).
+local function mapFor(e)
+    local Zones = ns.Zones
+    local cur = ns.Model.zone and ns.Model.zone.key
+    if cur and e.zones[cur] and Zones.MapForArea(cur) then return Zones.MapForArea(cur) end
+    for key in pairs(e.zones) do
+        local m = type(key) == "number" and Zones.MapForArea(key)
+        if m then return m end
+    end
+    local hk = e.headerKey
+    return type(hk) == "number" and Zones.MapForArea(hk) or nil
+end
+
+function C.ShowOnMap(questID)
+    local e = ns.Model.byID[questID]
+    if not e then return end
+    if InCombatLockdown() then
+        ns.Print("The map can't be opened from here during combat.")
+        return
+    end
+    local map = mapFor(e)
+    if map and type(OpenWorldMap) == "function" then
+        OpenWorldMap(map)
+    elseif type(QuestMapFrame_OpenToQuestDetails) == "function" then
+        QuestMapFrame_OpenToQuestDetails(questID)
+    else
+        ns.Print("No map location known for this quest.")
+    end
+end
+
+-- action: one of C.ACTIONS. where: "tracker" | "log".
+function C.Run(action, questID, anchor, where)
+    local e = ns.Model.byID[questID]
+    if not e or action == "none" then return end
+    if action == "open" then
+        ns.QuestLog.ShowQuest(questID)
+    elseif action == "share" then
+        if ns.QuestAPI.CanShare(questID) then
+            ns.QuestAPI.Share(questID)
+        else
+            ns.Print("This quest can't be shared.")
+        end
+    elseif action == "untrack" then
+        ns.Model.SetTracked(questID, false)
+    elseif action == "track" then
+        ns.Model.SetTracked(questID, true)
+    elseif action == "abandon" then
+        StaticPopup_Show("ZONEBOUND_ABANDON", e.title, nil, questID)
+    elseif action == "link" then
+        insertLink(ns.QuestAPI.Link(questID, e.title, e.level))
+    elseif action == "map" then
+        C.ShowOnMap(questID)
+    elseif action == "pin" then
+        ns.Model.TogglePin(questID)
+    elseif action == "hide" then
+        ns.Model.Hide(questID)
+    elseif action == "menu" then
+        ns.ContextMenu.ShowQuest(questID, anchor, where)
+    end
+end
+
+-- A row was clicked: resolve the binding for that surface and run it.
+function C.Click(where, questID, button, anchor)
+    local bindings = ns.db.clicks[where] or C.Defaults()
+    local action = C.Resolve(bindings, button, IsShiftKeyDown(), IsControlKeyDown(), IsAltKeyDown())
+    C.Run(action, questID, anchor, where)
+    return action
+end
+
+function C.Start()
+    StaticPopupDialogs["ZONEBOUND_ABANDON"] = {
+        text = "Abandon \"%s\"?",
+        button1 = YES or "Yes", button2 = NO or "No",
+        OnAccept = function(_, questID) ns.QuestAPI.Abandon(questID) end,
+        timeout = 0, whileDead = true, hideOnEscape = true, showAlert = true, preferredIndex = 3,
+    }
+end
