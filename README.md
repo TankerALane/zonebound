@@ -95,6 +95,8 @@ Shift-right-click: zone quests / all quests.
 MIT, Copyright (c) 2026 Decoupled Lane Studio. Support: support@decoupledlane.com.
 
 Quest locations come from [Questie](https://github.com/Questie/Questie) / QuestieDB when
-installed; they are read at runtime and nothing of them is copied into Zonebound.
+installed; they are read at runtime and nothing of them is copied into Zonebound. The
+quest log's revealed map uses Blizzard's map overlay tables (`Data/MapOverlays.lua`,
+generated from the game data by `scripts/gen_map_overlays.py` via wago.tools).
 
 Built with AI assistance (Claude); designed, reviewed and tested by Decoupled Lane Studio.

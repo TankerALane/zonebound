@@ -179,6 +179,7 @@ function wow.new(opts)
         GetAreaInfo = function(id) return AREAS[id] end,
         GetPlayerMapPosition = function() return G.CreateVector2D(0.5, 0.5) end,
         GetWorldPosFromMapPos = function(map, v) return 0, G.CreateVector2D(map * 10 + v.x * 1000, v.y * 1000) end,
+        GetMapArtID = function(id) return id == 1429 and 2153 or nil end,
         GetMapArtLayers = function(id)
             if id ~= 1429 then return nil end
             return { { layerWidth = 1002, layerHeight = 668, tileWidth = 256, tileHeight = 256 } }

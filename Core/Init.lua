@@ -112,6 +112,7 @@ ns.PROFILE_DEFAULTS = {
         bindingTips = true,
         showXP = true,             -- XP at the right of each quest in the list
         showMap = true,            -- map of the quest's spots under its details
+        mapReveal = "revealed",    -- "revealed" (whole map) | "explored" (as this character explored it)
         mapLog = true,             -- level, XP and pin mark in the world map's quest log
     },
     clicks = {},                   -- filled by Clicks.Defaults() for "tracker" and "log"

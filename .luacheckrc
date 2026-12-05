@@ -34,3 +34,4 @@ read_globals = {
 }
 
 files["tests/"] = { std = "+busted", globals = { "assert" } }
+files["Data/"] = { max_line_length = false } -- generated

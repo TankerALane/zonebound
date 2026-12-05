@@ -19,6 +19,7 @@ Libs\LibDBIcon-1.0\LibDBIcon-1.0.lua
 
 # Namespace, events, saved variables (starts everything at PLAYER_LOGIN)
 Core\Init.lua
+Data\MapOverlays.lua
 
 # Pure logic (tests/ loads these without the game)
 Core\ZoneResolver.lua

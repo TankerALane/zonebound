@@ -248,6 +248,88 @@ local function hideMap()
     qmap.label:Hide()
 end
 
+-- The map's area images, drawn over the base art. "Revealed" (default) draws every area from
+-- Data/MapOverlays.lua (Blizzard's overlay tables for this client build); "explored" draws only
+-- the areas this character has explored, as the world map does. A map missing from the data
+-- falls back to the explored areas.
+local function overlayList(mapID)
+    if opt().mapReveal ~= "explored" then
+        local artID = ns.QuestAPI.Call("C_Map.GetMapArtID", mapID)
+        local data = artID and ns.MAP_OVERLAYS and ns.MAP_OVERLAYS[artID]
+        if data then
+            local out = {}
+            for _, s in ipairs(data) do
+                local w, h, x, y, files = s:match("^(%d+):(%d+):(%d+):(%d+):([%d,]+)$")
+                if w then
+                    local ids = {}
+                    for id in files:gmatch("%d+") do ids[#ids + 1] = tonumber(id) end
+                    out[#out + 1] = { tonumber(w), tonumber(h), tonumber(x), tonumber(y), ids }
+                end
+            end
+            return out
+        end
+    end
+    local explored = ns.QuestAPI.Call("C_MapExplorationInfo.GetExploredMapTextures", mapID)
+    local out = {}
+    for _, t in ipairs(type(explored) == "table" and explored or {}) do
+        if t.textureWidth and t.fileDataIDs then
+            out[#out + 1] = { t.textureWidth, t.textureHeight, t.offsetX, t.offsetY, t.fileDataIDs }
+        end
+    end
+    return out
+end
+
+-- Power-of-two file size holding a partial edge tile (as Blizzard's map does).
+local function fileSize(pixels)
+    local n = 16
+    while n < pixels do n = n * 2 end
+    return n
+end
+
+function Log.DrawOverlays(mapID, layer, scale)
+    qmap.overlays = qmap.overlays or {}
+    local used = 0
+    local tw, th = layer.tileWidth, layer.tileHeight
+    for _, o in ipairs(overlayList(mapID)) do
+        local w, h, ox, oy, ids = o[1], o[2], o[3], o[4], o[5]
+        local wide, tall = math.ceil(w / tw), math.ceil(h / th)
+        for j = 1, tall do
+            local ph, fh = th, th
+            if j == tall then
+                ph = h % th
+                if ph == 0 then ph = th end
+                fh = fileSize(ph)
+            end
+            for k = 1, wide do
+                local pw, fw = tw, tw
+                if k == wide then
+                    pw = w % tw
+                    if pw == 0 then pw = tw end
+                    fw = fileSize(pw)
+                end
+                local id = ids[(j - 1) * wide + k]
+                if id then
+                    used = used + 1
+                    local t = qmap.overlays[used]
+                    if not t then
+                        t = qmap.frame:CreateTexture(nil, "ARTWORK")
+                        qmap.overlays[used] = t
+                    end
+                    t:SetTexture(id)
+                    t:SetTexCoord(0, pw / fw, 0, ph / fh)
+                    t:SetSize(pw * scale, ph * scale)
+                    t:ClearAllPoints()
+                    t:SetPoint("TOPLEFT", qmap.frame, "TOPLEFT", (ox + tw * (k - 1)) * scale,
+                        -(oy + th * (j - 1)) * scale)
+                    t:Show()
+                end
+            end
+        end
+    end
+    for i = used + 1, #qmap.overlays do qmap.overlays[i]:Hide() end
+    Log.overlaysDrawn = used -- for /zb probe and tests
+end
+
 -- Draws the map at y (pane coordinates); returns the new y.
 local function drawMap(e, y, width)
     hideMap()
@@ -293,6 +375,7 @@ local function drawMap(e, y, width)
         t:Show()
     end
     for i = #textures + 1, #qmap.tiles do qmap.tiles[i]:Hide() end
+    Log.DrawOverlays(mapID, layer, scale)
 
     -- Spots.
     local n = 0

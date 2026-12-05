@@ -317,6 +317,7 @@ Q.PROBE_FUNCTIONS = {
     "GetQuestLogSpecialItemInfo", "QuestLogPushQuest", "SetAbandonQuest", "AbandonQuest",
     "IsQuestWatched", "AddQuestWatch", "GetQuestLink", "GetQuestDifficultyColor",
     "C_Map.GetBestMapForUnit", "C_Map.GetPlayerMapPosition", "C_Map.GetWorldPosFromMapPos", "C_Map.GetMapInfo",
-    "C_Map.GetMapArtLayers", "C_Map.GetMapArtLayerTextures",
+    "C_Map.GetMapArtLayers", "C_Map.GetMapArtLayerTextures", "C_Map.GetMapArtID",
+    "C_MapExplorationInfo.GetExploredMapTextures",
     "OpenWorldMap", "ToggleQuestLog", "QuestMapFrame_OpenToQuestDetails",
 }
