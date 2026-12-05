@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Quest log: each quest in the list shows its XP (setting: Quest log > "Show XP in the quest list").
+- Quest log: the Share / Abandon / Track / Pin / Show on map buttons fit inside the window.
+
 ## v0.1.0-beta1
 
 First beta, for WoW: Forever.

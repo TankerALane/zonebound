@@ -109,6 +109,7 @@ ns.PROFILE_DEFAULTS = {
     log = {
         scope = "zone",            -- "zone" | "all"
         bindingTips = true,
+        showXP = true,             -- XP at the right of each quest in the list
     },
     clicks = {},                   -- filled by Clicks.Defaults() for "tracker" and "log"
     style = {

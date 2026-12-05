@@ -37,9 +37,12 @@ local function listRow()
         r.sel:SetAllPoints()
         r.hl = r:CreateTexture(nil, "HIGHLIGHT")
         r.hl:SetAllPoints()
+        r.xp = W.Text(r, "small")
+        r.xp:SetPoint("RIGHT", -4, 0)
+        r.xp:SetJustifyH("RIGHT")
         r.text = W.Text(r, "body")
         r.text:SetPoint("LEFT", 4, 0)
-        r.text:SetPoint("RIGHT", -4, 0)
+        r.text:SetPoint("RIGHT", r.xp, "LEFT", -4, 0)
         r.text:SetWordWrap(false)
         r:SetScript("OnClick", function(self, button)
             if self.questID then
@@ -123,6 +126,7 @@ local function drawList()
             h:SetWidth(width)
             h.text:SetFontObject(W.Font("header"))
             h.text:SetText((collapsed and "+ " or "- ") .. g.title)
+            h.xp:SetText("")
             W.SetRole(h.text, "section")
             h.sel:SetColorTexture(0, 0, 0, 0)
             h.hl:SetColorTexture(a[1], a[2], a[3], 0.1)
@@ -140,6 +144,8 @@ local function drawList()
                     if e.complete == 1 then text = text .. " " .. ns.Styles.Wrap(W.Color("ready"), "(ready)") end
                     if ns.char.pinned[e.questID] then text = text .. " |cff4cd3b6*|r" end
                     r.text:SetText(text)
+                    r.xp:SetText(opt().showXP and e.xp and (e.xp .. " xp") or "")
+                    W.SetRole(r.xp, "muted")
                     local tracked = ns.Model.IsTracked(e.questID)
                     r.text:SetTextColor(c[1], c[2], c[3], tracked and 1 or 0.6)
                     r.sel:SetColorTexture(a[1], a[2], a[3], e.questID == selected and 0.25 or 0)
@@ -395,19 +401,31 @@ local function build()
     detail.body:SetSpacing(2)
     detail.rewards = W.Text(detailChild, "title")
 
-    local x = 0
-    for _, spec in ipairs({
+    -- Five buttons share the width under the details pane (they used to run past the window edge).
+    local specs = {
         { "share", "Share" }, { "abandon", "Abandon" }, { "track", "Track" }, { "pin", "Pin" }, { "map", "Show on map" },
-    }) do
+    }
+    local gap = 4
+    local prev
+    for _, spec in ipairs(specs) do
         local key = spec[1]
         local fn = key == "track" and function()
             if selected then ns.Clicks.Run(ns.Model.IsTracked(selected) and "untrack" or "track", selected, nil, "log") end
         end or action(key)
-        local b = W.Button(frame, spec[2], 96, 22, fn)
-        b:SetPoint("BOTTOMLEFT", detailScroll, "BOTTOMLEFT", x, -34)
-        x = x + 100
+        local b = W.Button(frame, spec[2], 87, 22, fn) -- 87 fits the default 454px pane
+        if prev then
+            b:SetPoint("LEFT", prev, "RIGHT", gap, 0)
+        else
+            b:SetPoint("BOTTOMLEFT", detailScroll, "BOTTOMLEFT", 0, -34)
+        end
+        prev = b
         buttons[key] = b
     end
+    -- Size them from the pane's real width (it follows the window and the UI scale).
+    detailScroll:HookScript("OnSizeChanged", function(self, w)
+        local bw = math.floor(((w or self:GetWidth()) - gap * (#specs - 1)) / #specs)
+        for _, spec in ipairs(specs) do buttons[spec[1]]:SetWidth(math.max(40, bw)) end
+    end)
 end
 
 function Log.Show()

@@ -218,6 +218,7 @@ local function logPage()
     local p = newPage("Quest log")
     p:Dropdown("Opens on", { { "zone", "Current zone" }, { "all", "All quests" } }, setting("log", "scope"))
     p:Check("Click-binding tips on rows", setting("log", "bindingTips"))
+    p:Check("Show XP in the quest list", setting("log", "showXP"))
     p:Text("The quest log key (L) opens Zonebound's log while \"Replace quest log\" is on (General). The \"Blizzard log\" "
         .. "button in the window opens the default one.")
     p:Finish()
