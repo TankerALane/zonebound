@@ -51,6 +51,8 @@ local DEFAULTS = {
     MiddleButton = "abandon",      -- asks for confirmation first
 }
 
+C.REV = 2 -- bump when DEFAULTS gain a binding that saved tables should pick up
+
 function C.Defaults()
     local t = {}
     for _, combo in ipairs(C.COMBOS) do t[combo] = DEFAULTS[combo] or "none" end
@@ -71,8 +73,11 @@ function C.Ensure(clicks)
                 if not VALID_ACTION[t[combo]] then t[combo] = DEFAULTS[combo] or "none" end
             end
             if not C.HasMenu(t) then t.RightButton = "menu" end
+            -- rev 2: Middle-click became "abandon". Fill it in where it was still unbound.
+            if (clicks.rev or 1) < 2 and t.MiddleButton == "none" then t.MiddleButton = "abandon" end
         end
     end
+    clicks.rev = C.REV
     return clicks
 end
 

@@ -46,6 +46,19 @@ describe("Clicks", function()
         assert.are.same(C.Defaults(), clicks.tracker)
     end)
 
+    it("gives older saved tables the Middle-click abandon, but only once", function()
+        local old = C.Defaults()
+        old.MiddleButton = "none"
+        local clicks = { tracker = old, log = { MiddleButton = "pin", RightButton = "menu" } }
+        C.Ensure(clicks)
+        assert.equal("abandon", clicks.tracker.MiddleButton)
+        assert.equal("pin", clicks.log.MiddleButton)
+        assert.equal(C.REV, clicks.rev)
+        clicks.tracker.MiddleButton = "none"
+        C.Ensure(clicks)
+        assert.equal("none", clicks.tracker.MiddleButton)
+    end)
+
     it("describes bindings for tooltips", function()
         local lines = C.Describe(C.Defaults())
         assert.equal("Left: Open in log", lines[1])
