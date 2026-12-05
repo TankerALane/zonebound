@@ -1,5 +1,7 @@
 # Changelog
 
+## Unreleased
+
 ## v0.2.1
 
 - Group: quests your party or raid members are also on show "[N]" before the title (like Blizzard's log);
