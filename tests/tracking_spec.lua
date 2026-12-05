@@ -137,6 +137,27 @@ describe("Tracking", function()
             assert.are.same({ 2, 1 }, ids(drop))
         end)
     end)
+    describe("quest log map", function()
+        local pts = {
+            { area = 40, x = 1, y = 1 }, { area = 40, x = 2, y = 2 },
+            { area = 12, x = 3, y = 3 },
+            { area = 33, x = 4, y = 4 }, { area = 33, x = 5, y = 5 },
+        }
+        it("prefers the current zone", function()
+            local area, list = T.MapArea(pts, 12)
+            assert.equal(12, area); assert.equal(1, #list)
+        end)
+        it("else the area with the most points, lower ID on a tie", function()
+            assert.equal(33, (T.MapArea(pts, 999)))
+        end)
+        it("matches the current zone through sub-areas", function()
+            assert.equal(40, (T.MapArea(pts, 7, function(a) return a == 40 and 7 or a end)))
+        end)
+        it("handles no points", function()
+            assert.is_nil((T.MapArea({}, 12)))
+        end)
+    end)
+
     describe("grow direction", function()
         it("anchors by the corner opposite the growth, defaulting to top-right", function()
             assert.equal("TOPRIGHT", T.GrowCorner("downLeft"))

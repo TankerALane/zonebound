@@ -97,6 +97,8 @@ describe("smoke", function()
         env.runTimers()
         ns.Tracker.Refresh()
         ns.Tracker.ToggleView()
+        ns.QuestLog.ShowQuest(101)                          -- Elwynn objective: map with a red spot
+        assert.equal(12, (ns.Tracking.MapArea(ns.Model.byID[101].mapPoints, 12)))
         ns.QuestLog.ShowQuest(103)
         ns.QuestLog.Refresh()
         assert.equal(290, ns.QuestLog.ListWidth(780))      -- default window keeps the old list width

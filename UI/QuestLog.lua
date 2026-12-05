@@ -194,8 +194,144 @@ local function rewardButton(i)
     return b
 end
 
+---------------------------------------------------------------------------
+-- Quest map (bottom of the details): the zone's map art, scaled to the pane, with the
+-- unfinished objective spots (red), the turn-in once complete (?), and the player.
+-- Uses the map's first art layer; nothing is drawn when the client has no art for it.
+---------------------------------------------------------------------------
+
+local qmap -- { frame, tiles = {}, pins = {}, player, label }
+local PIN_LIMIT = 150
+
+local function mapArt(mapID)
+    local layers = ns.QuestAPI.Call("C_Map.GetMapArtLayers", mapID)
+    local layer = type(layers) == "table" and layers[1]
+    if not (layer and layer.layerWidth and layer.layerWidth > 0 and layer.tileWidth and layer.tileWidth > 0) then
+        return nil
+    end
+    local textures = ns.QuestAPI.Call("C_Map.GetMapArtLayerTextures", mapID, 1)
+    if type(textures) ~= "table" or #textures == 0 then return nil end
+    return layer, textures
+end
+
+local function buildMap()
+    local f = CreateFrame("Button", nil, detailChild)
+    f:SetClipsChildren(true)
+    f:RegisterForClicks("LeftButtonUp")
+    f:SetScript("OnClick", function() if selected then ns.Clicks.ShowOnMap(selected) end end)
+    W.Tooltip(f, { "Quest map", "Red: where the unfinished objectives are.", "?: where to turn it in.",
+        "Click: open the world map." })
+    f.border = f:CreateTexture(nil, "OVERLAY")
+    f.border:SetPoint("TOPLEFT", -1, 1)
+    f.border:SetPoint("BOTTOMRIGHT", 1, -1)
+    f.border:SetColorTexture(0, 0, 0, 0)
+    local label = W.Text(detailChild, "title")
+    qmap = { frame = f, tiles = {}, pins = {}, label = label }
+    qmap.player = f:CreateTexture(nil, "OVERLAY", nil, 7)
+    qmap.player:SetTexture("Interface\\Minimap\\MinimapArrow")
+    qmap.player:SetSize(18, 18)
+end
+
+local function pin(i)
+    local t = qmap.pins[i]
+    if not t then
+        t = qmap.frame:CreateTexture(nil, "OVERLAY")
+        qmap.pins[i] = t
+    end
+    t:Show()
+    return t
+end
+
+local function hideMap()
+    if not qmap then return end
+    qmap.frame:Hide()
+    qmap.label:Hide()
+end
+
+-- Draws the map at y (pane coordinates); returns the new y.
+local function drawMap(e, y, width)
+    hideMap()
+    if opt().showMap == false or not e.mapPoints or #e.mapPoints == 0 then return y end
+    local cur = ns.Model.zone and ns.Model.zone.key
+    local area, points = ns.Tracking.MapArea(e.mapPoints, cur, ns.Zones.Normalize)
+    local mapID = area and ns.Zones.MapForArea(area, true)
+    if not mapID then return y end
+    local layer, textures = mapArt(mapID)
+    if not layer then return y end
+    if not qmap then buildMap() end
+
+    local heading = ns.Styles.Hex(W.Color("heading"))
+    qmap.label:ClearAllPoints()
+    qmap.label:SetPoint("TOPLEFT", detailChild, "TOPLEFT", 4, -y)
+    qmap.label:SetText(heading .. "Map|r  " .. (ns.Zones.Name(area) or ""))
+    qmap.label:Show()
+    y = y + 20
+
+    local w = math.max(120, width - 4)
+    local scale = w / layer.layerWidth
+    local h = math.floor(layer.layerHeight * scale + 0.5)
+    local f = qmap.frame
+    f:ClearAllPoints()
+    f:SetPoint("TOPLEFT", detailChild, "TOPLEFT", 4, -y)
+    f:SetSize(w, h)
+    f:Show()
+
+    -- Map tiles, row by row.
+    local cols = math.ceil(layer.layerWidth / layer.tileWidth)
+    local tw, th = layer.tileWidth * scale, layer.tileHeight * scale
+    for i, fileID in ipairs(textures) do
+        local t = qmap.tiles[i]
+        if not t then
+            t = f:CreateTexture(nil, "BACKGROUND")
+            qmap.tiles[i] = t
+        end
+        local col, row = (i - 1) % cols, math.floor((i - 1) / cols)
+        t:SetTexture(fileID)
+        t:SetSize(tw, th)
+        t:ClearAllPoints()
+        t:SetPoint("TOPLEFT", f, "TOPLEFT", col * tw, -row * th)
+        t:Show()
+    end
+    for i = #textures + 1, #qmap.tiles do qmap.tiles[i]:Hide() end
+
+    -- Spots.
+    local n = 0
+    local turnin = e.complete == 1
+    for _, p in ipairs(points) do
+        if n >= PIN_LIMIT then break end
+        n = n + 1
+        local t = pin(n)
+        if turnin then
+            t:SetTexture("Interface\\GossipFrame\\ActiveQuestIcon")
+            t:SetSize(16, 16)
+        else
+            t:SetTexture("Interface\\COMMON\\Indicator-Red")
+            t:SetSize(10, 10)
+        end
+        t:ClearAllPoints()
+        t:SetPoint("CENTER", f, "TOPLEFT", p.x / 100 * w, -p.y / 100 * h)
+    end
+    for i = n + 1, #qmap.pins do qmap.pins[i]:Hide() end
+
+    -- The player, when on this map.
+    qmap.player:Hide()
+    local pos = ns.QuestAPI.Call("C_Map.GetPlayerMapPosition", mapID, "player")
+    if pos and pos.GetXY then
+        local px, py = pos:GetXY()
+        if px and px > 0 and py and py > 0 then
+            qmap.player:ClearAllPoints()
+            qmap.player:SetPoint("CENTER", f, "TOPLEFT", px * w, -py * h)
+            local facing = ns.QuestAPI.Call("GetPlayerFacing")
+            if facing then qmap.player:SetRotation(facing) end
+            qmap.player:Show()
+        end
+    end
+    return y + h + 8
+end
+
 local function drawDetails()
     for _, b in ipairs(rewardButtons) do b:Hide() end
+    hideMap()
     local e = selected and ns.Model.byID[selected]
     local width = detailScroll:GetWidth() - 8
     detail.body:SetWidth(width)
@@ -292,6 +428,7 @@ local function drawDetails()
     else
         detail.rewards:Hide()
     end
+    y = drawMap(e, y + 6, width)
     detailChild:SetHeight(y + 10)
     detailScroll:SetVerticalScroll(0)
 end

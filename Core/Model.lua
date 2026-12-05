@@ -84,7 +84,8 @@ local function buildEntries()
         e.xp = Q.GetXP(q.questID)
         e.difficulty = ns.Tracking.Difficulty(e.level, playerLevel, green)
         e.progress = ns.Tracking.Progress(e)
-        e.points = worldPoints(relevantPoints(e, facts))
+        e.mapPoints = relevantPoints(e, facts) -- { area, x, y } (0-100): the log's quest map
+        e.points = worldPoints(e.mapPoints)
         e.hasLocation = #e.points > 0
         entries[#entries + 1] = e
         byID[q.questID] = e

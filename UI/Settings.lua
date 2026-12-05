@@ -237,6 +237,8 @@ local function logPage()
         setting("log", "scope"))
     p:Check("Click-binding tips on rows", setting("log", "bindingTips"))
     p:Check("Show XP in the quest list", setting("log", "showXP"))
+    p:Check("Map under the quest details", setting("log", "showMap"),
+        "The quest's zone with its unfinished objective spots, or the turn-in once it's complete.")
     p:Check("Level and XP in the world map's quest log", setting("log", "mapLog"),
         "Adds them to Blizzard's quest list beside the map. Takes effect the next time the map's list updates.")
     p:Button("Reset window size and position", function() ns.QuestLog.ResetPlacement() end,

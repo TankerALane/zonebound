@@ -273,3 +273,31 @@ function T.GrowAnchor(grow, left, right, top, bottom, parentWidth, parentHeight)
     local y = corner:find("TOP") and (top - parentHeight) or bottom
     return corner, x, y
 end
+
+-- The quest log's map: which area to draw for a quest's points ({ area, x, y }). Prefers the
+-- current zone (normalize maps a point's area to a zone key), else the area with the most
+-- points; ties go to the lower area ID so the choice is stable. Returns area, its points.
+function T.MapArea(points, current, normalize)
+    local groups, order = {}, {}
+    for _, p in ipairs(points or {}) do
+        if not groups[p.area] then
+            groups[p.area] = {}
+            order[#order + 1] = p.area
+        end
+        table.insert(groups[p.area], p)
+    end
+    local best
+    for _, area in ipairs(order) do
+        local here = current ~= nil and (area == current or (normalize and normalize(area) == current))
+        local bestHere = best ~= nil and current ~= nil
+            and (best == current or (normalize and normalize(best) == current))
+        if not best then
+            best = area
+        elseif here ~= bestHere then
+            if here then best = area end
+        elseif #groups[area] > #groups[best] or (#groups[area] == #groups[best] and area < best) then
+            best = area
+        end
+    end
+    return best, best and groups[best] or {}
+end
