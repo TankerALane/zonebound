@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Quests whose items are found all over the world (e.g. Nogg's Ring Redo) are placed in the zone where you hand
+  them in, instead of in every zone the items drop in.
 - Quest log: a map under the quest details shows where to go: unfinished objective spots, or the turn-in
   once complete, and you when you're on that map. Click it to open the world map (setting: Quest log). The map is shown fully revealed, or only as far as you've explored
   (setting: Quest log > Map shows).

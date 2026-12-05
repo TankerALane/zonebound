@@ -41,6 +41,37 @@ describe("ZoneResolver", function()
         assert.equal("here", R.Classify(zones, 12, 0))
     end)
 
+    it("places a quest whose items are found all over by its turn-in (Nogg's Ring Redo)", function()
+        local everywhere = {}
+        for _, z in ipairs({ 3, 8, 10, 11, 15, 33, 45 }) do everywhere[z] = true end
+        local f = { known = true,
+            objectives = { { kind = "item", name = "Pristine Black Diamond", zones = everywhere } },
+            turnin = { zones = { [1637] = true } } }                     -- Orgrimmar
+        local quest = { complete = 0, headerKey = 1637, objectives = {
+            { text = "Pristine Black Diamond: 0/1", type = "item", finished = false } } }
+        local zones = R.Resolve(quest, f, rules)
+        assert.is_nil(zones[33])
+        assert.is_true(zones[1637].turnin)
+        assert.equal("zone", R.Classify(zones, 1637, 0))
+        assert.are.same({ "turn-in here", "objectives are found all over" }, R.Reasons(zones, 1637))
+    end)
+
+    it("still uses a quest's specific objectives next to scattered ones", function()
+        local everywhere = {}
+        for _, z in ipairs({ 3, 8, 10, 11, 15 }) do everywhere[z] = true end
+        local f = { known = true,
+            objectives = { { kind = "item", name = "Gem", zones = everywhere },
+                { kind = "monster", name = "Ogre", zones = { [33] = true } } },
+            turnin = { zones = { [1637] = true } } }
+        local quest = { complete = 0, objectives = {
+            { text = "Gem: 0/1", type = "item", finished = false },
+            { text = "Ogre slain: 0/5", type = "monster", finished = false } } }
+        local zones = R.Resolve(quest, f, rules)
+        assert.is_true(zones[33].objective)
+        assert.is_nil(zones[3])
+        assert.is_nil(zones[1637])
+    end)
+
     it("falls back to the header zone without QuestieDB", function()
         local zones = R.Resolve({ complete = 0, headerKey = 10, objectives = {} }, nil, rules)
         assert.is_true(zones[10].header)

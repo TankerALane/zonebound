@@ -50,10 +50,19 @@ local function relevantPoints(e, facts)
         for _, p in ipairs(facts.turnin.points) do pts[#pts + 1] = p end
     else
         local finished = ns.ZoneResolver.MatchObjectives(facts.objectives, e.objectives, e.complete)
+        local scattered = false
         for i, d in ipairs(facts.objectives) do
             if not finished[i] then
-                for _, p in ipairs(d.points) do pts[#pts + 1] = p end
+                if ns.util.Count(d.zones or {}) >= ns.ZoneResolver.SCATTERED_ZONES then
+                    scattered = true -- found all over: says nothing about where to go
+                else
+                    for _, p in ipairs(d.points) do pts[#pts + 1] = p end
+                end
             end
+        end
+        -- Only scattered objectives left: go by the turn-in, as the zone placement does.
+        if scattered and #pts == 0 then
+            for _, p in ipairs(facts.turnin.points) do pts[#pts + 1] = p end
         end
     end
     return pts

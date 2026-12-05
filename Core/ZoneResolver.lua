@@ -67,6 +67,17 @@ function R.MatchObjectives(dbObjectives, live, complete)
     return out
 end
 
+-- An objective found in this many zones or more (world drops, vendor items: "Nogg's Ring
+-- Redo") says nothing about where to go, so it doesn't place the quest. When every unfinished
+-- objective is like that, the quest goes to its turn-in zone (where its NPC is) instead.
+R.SCATTERED_ZONES = 5
+
+local function zoneCount(set)
+    local n = 0
+    for _ in pairs(set or {}) do n = n + 1 end
+    return n
+end
+
 local function add(zones, key, reason)
     if key == nil then return end
     zones[key] = zones[key] or {}
@@ -78,16 +89,29 @@ function R.Resolve(quest, facts, rules)
     local zones = {}
     local useQuestie = facts and facts.known
     if useQuestie then
+        local scattered = false
         if rules.objectives ~= false and quest.complete ~= 1 then
             local finished = R.MatchObjectives(facts.objectives or {}, quest.objectives, quest.complete)
             for i, d in ipairs(facts.objectives or {}) do
                 if not finished[i] then
-                    for key in pairs(d.zones or {}) do add(zones, key, "objective") end
+                    if zoneCount(d.zones) >= R.SCATTERED_ZONES then
+                        scattered = true
+                    else
+                        for key in pairs(d.zones or {}) do add(zones, key, "objective") end
+                    end
                 end
             end
         end
+        local turninZones = facts.turnin and facts.turnin.zones or {}
         if rules.turnin ~= false and (quest.complete == 1 or rules.turninInProgress) then
-            for key in pairs(facts.turnin and facts.turnin.zones or {}) do add(zones, key, "turnin") end
+            for key in pairs(turninZones) do add(zones, key, "turnin") end
+        end
+        -- Only scattered objectives left: place it where it's handed in.
+        if scattered and next(zones) == nil then
+            for key in pairs(turninZones) do
+                add(zones, key, "turnin")
+                add(zones, key, "scattered")
+            end
         end
     end
     -- The quest-log header is a fallback: used when nothing else placed the quest (always the
@@ -114,6 +138,7 @@ function R.Reasons(zones, key)
     local out = {}
     if r.objective then out[#out + 1] = "objectives here" end
     if r.turnin then out[#out + 1] = "turn-in here" end
+    if r.scattered then out[#out + 1] = "objectives are found all over" end
     if r.header then out[#out + 1] = "quest log zone" end
     return out
 end
