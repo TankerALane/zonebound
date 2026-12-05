@@ -81,6 +81,8 @@ Shift-right-click: zone quests / all quests.
 - `powershell -ExecutionPolicy Bypass -File scripts\sync.ps1` copies the addon into the
   Forever AddOns folder (`-DryRun` first to see what changes).
 - Releases are built by the BigWigs packager from version tags (`.github/workflows/release.yml`).
+  Versioning: fixes and small changes bump the patch (v0.1.1 -> v0.1.2), bigger changes the minor
+  (v0.2.0). Every v0.x.y is uploaded as a beta; v1.0.0 is the first full release.
 
 ## License and credits
 
