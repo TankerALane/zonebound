@@ -1,0 +1,45 @@
+## Interface: 16001
+## Title: Zonebound
+## Notes: Zone-aware quest tracker and quest log: shows the quests that matter where you are.
+## Author: Decoupled Lane Studio
+## Version: @project-version@
+## IconTexture: Interface\AddOns\Zonebound\Media\icon.tga
+## SavedVariables: ZoneboundDB
+## SavedVariablesPerCharacter: ZoneboundCharDB
+## OptionalDeps: Questie, QuestieDB
+## X-Curse-Project-ID: 1852497
+## X-License: MIT
+## X-Website: https://github.com/TankerALane/zonebound
+
+# Libraries (pulled by .pkgmeta externals for releases; scripts/sync.ps1 vendors them locally)
+Libs\LibStub\LibStub.lua
+Libs\CallbackHandler-1.0\CallbackHandler-1.0.lua
+Libs\LibDataBroker-1.1\LibDataBroker-1.1.lua
+Libs\LibDBIcon-1.0\LibDBIcon-1.0.lua
+
+# Namespace, events, saved variables (starts everything at PLAYER_LOGIN)
+Core\Init.lua
+
+# Pure logic (tests/ loads these without the game)
+Core\ZoneResolver.lua
+Core\ZoneMemory.lua
+Core\Tracking.lua
+Core\Clicks.lua
+UI\Styles.lua
+
+# Game-facing core
+Core\QuestAPI.lua
+Core\Zones.lua
+Core\QuestieData.lua
+Core\Model.lua
+Core\Takeover.lua
+Core\Probe.lua
+
+# UI
+UI\Widgets.lua
+UI\ContextMenu.lua
+UI\Tracker.lua
+UI\QuestLog.lua
+UI\Settings.lua
+Core\Broker.lua
+Core\Slash.lua
