@@ -69,7 +69,7 @@ Write-Host "From: $repo"
 Write-Host "To:   $target"
 if ($DryRun) { Write-Host '(dry run: nothing will be copied)' -ForegroundColor Yellow }
 
-$excludeDirs = @('.git', '.github', '.release', 'tests', 'scripts', 'docs', '.vscode', '.claude')
+$excludeDirs = @('.git', '.github', '.release', 'tests', 'scripts', 'docs', 'build', '.vscode', '.claude')
 $excludeFiles = @('*.md', '.gitignore', '.gitattributes', '.luacheckrc', '.busted', '.pkgmeta', '*.ps1', '*.py', '*.sh')
 $rcArgs = @($repo, $target, '/MIR', '/XJ', '/FP', '/NJH', '/NJS', '/NDL', '/NP', '/R:1', '/W:1',
     '/XD') + ($excludeDirs | ForEach-Object { Join-Path $repo $_ }) + @('/XF') + $excludeFiles

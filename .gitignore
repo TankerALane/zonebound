@@ -23,3 +23,6 @@ luacov.*.out
 # Never commit secrets
 .env
 *.secret
+
+# CurseForge description page (scripts/curseforge_html.py)
+build/
