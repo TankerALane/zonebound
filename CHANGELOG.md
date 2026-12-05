@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Quest log: the window can be resized from its bottom-right corner; size and position are remembered
+  (reset in Settings > Quest log). The default size is unchanged.
+
 ## v0.1.0-beta2
 
 - Quest log: each quest in the list shows its XP (setting: Quest log > "Show XP in the quest list").

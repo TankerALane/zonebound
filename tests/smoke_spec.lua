@@ -63,6 +63,11 @@ describe("smoke", function()
         ns.Tracker.ToggleView()
         ns.QuestLog.ShowQuest(103)
         ns.QuestLog.Refresh()
+        assert.equal(290, ns.QuestLog.ListWidth(780))      -- default window keeps the old list width
+        assert.equal(223, ns.QuestLog.ListWidth(600))
+        assert.equal(420, ns.QuestLog.ListWidth(1600))
+        ns.QuestLog.ResetPlacement()
+        assert.is_nil(ns.db.log.size)
         ns.Probe.Run()
         assert.is_true(#ns.global.lastProbe.lines > 10)
         ns.Probe.Show("copy test") -- unprotected: window errors fail the test

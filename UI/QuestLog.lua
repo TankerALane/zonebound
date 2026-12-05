@@ -331,17 +331,60 @@ local function action(name)
     end
 end
 
+-- Window size and position. The default (780x520, centred) matches the original fixed window.
+Log.DEFAULT_SIZE = { 780, 520 }
+Log.MIN_SIZE = { 600, 360 }
+Log.MAX_SIZE = { 1600, 1200 }
+
+-- The list column keeps its default share of the width (290 of 780), within limits.
+function Log.ListWidth(w)
+    return math.max(220, math.min(420, math.floor(w * 290 / Log.DEFAULT_SIZE[1] + 0.5)))
+end
+
+local function clampSize(w, h)
+    w = math.max(Log.MIN_SIZE[1], math.min(Log.MAX_SIZE[1], tonumber(w) or Log.DEFAULT_SIZE[1]))
+    h = math.max(Log.MIN_SIZE[2], math.min(Log.MAX_SIZE[2], tonumber(h) or Log.DEFAULT_SIZE[2]))
+    return w, h
+end
+
+local function savePlacement()
+    local point, _, relPoint, x, y = frame:GetPoint(1)
+    opt().point = { point, "UIParent", relPoint, x, y }
+    opt().size = { math.floor(frame:GetWidth() + 0.5), math.floor(frame:GetHeight() + 0.5) }
+end
+
+local function applyPlacement()
+    local size, p = opt().size or {}, opt().point or {}
+    frame:SetSize(clampSize(size[1], size[2]))
+    frame:ClearAllPoints()
+    frame:SetPoint(p[1] or "CENTER", UIParent, p[3] or "CENTER", p[4] or 0, p[5] or 40)
+end
+
+function Log.ResetPlacement()
+    opt().size, opt().point = nil, nil
+    if frame then applyPlacement() end
+end
+
 local function build()
     frame = CreateFrame("Frame", "ZoneboundQuestLog", UIParent)
-    frame:SetSize(780, 520)
-    frame:SetPoint("CENTER", 0, 40)
     frame:SetFrameStrata("HIGH")
     frame:SetMovable(true)
+    frame:SetResizable(true)
+    if frame.SetResizeBounds then
+        frame:SetResizeBounds(Log.MIN_SIZE[1], Log.MIN_SIZE[2], Log.MAX_SIZE[1], Log.MAX_SIZE[2])
+    else
+        if frame.SetMinResize then frame:SetMinResize(Log.MIN_SIZE[1], Log.MIN_SIZE[2]) end
+        if frame.SetMaxResize then frame:SetMaxResize(Log.MAX_SIZE[1], Log.MAX_SIZE[2]) end
+    end
+    applyPlacement()
     frame:EnableMouse(true)
     frame:SetClampedToScreen(true)
     frame:RegisterForDrag("LeftButton")
     frame:SetScript("OnDragStart", frame.StartMoving)
-    frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
+    frame:SetScript("OnDragStop", function()
+        frame:StopMovingOrSizing()
+        savePlacement()
+    end)
     frame:Hide()
     tinsert(UISpecialFrames, "ZoneboundQuestLog")
     frame:SetScript("OnShow", function() Log.Refresh() end)
@@ -381,7 +424,7 @@ local function build()
     listScroll, listChild = W.Scroll(frame)
     listScroll:SetPoint("TOPLEFT", 10, -90)
     listScroll:SetPoint("BOTTOMLEFT", 10, 44)
-    listScroll:SetWidth(290)
+    listScroll:SetWidth(Log.ListWidth(frame:GetWidth()))
 
     local divider = frame:CreateTexture(nil, "ARTWORK")
     divider:SetColorTexture(1, 1, 1, 0.12)
@@ -421,6 +464,27 @@ local function build()
         prev = b
         buttons[key] = b
     end
+    -- Resize grip (bottom-right). While dragging, the list column follows and the contents
+    -- are laid out again a moment later.
+    local grip = CreateFrame("Button", nil, frame)
+    grip:SetSize(14, 14)
+    grip:SetPoint("BOTTOMRIGHT", -2, 2)
+    grip:SetFrameLevel(frame:GetFrameLevel() + 10)
+    grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+    grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+    grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
+    grip:SetScript("OnMouseDown", function() frame:StartSizing("BOTTOMRIGHT") end)
+    grip:SetScript("OnMouseUp", function()
+        frame:StopMovingOrSizing()
+        savePlacement()
+        Log.Refresh()
+    end)
+    W.Tooltip(grip, { "Resize", "Drag to resize. Reset in Settings > Quest log." })
+    frame:SetScript("OnSizeChanged", function(_, w)
+        listScroll:SetWidth(Log.ListWidth(w))
+        ns.Throttle("logResize", 0.05, Log.Refresh)
+    end)
+
     -- Size them from the pane's real width (it follows the window and the UI scale).
     detailScroll:HookScript("OnSizeChanged", function(self, w)
         local bw = math.floor(((w or self:GetWidth()) - gap * (#specs - 1)) / #specs)
