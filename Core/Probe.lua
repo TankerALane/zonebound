@@ -50,6 +50,7 @@ local function report()
     local ms = ns.MapLog and ns.MapLog.stats or {}
     line("map quest log:", string.format("hooked %s, rows %s, decorated %s", tostring(ms.hooked), tostring(ms.rows),
         tostring(ms.decorated)))
+    for q, text in pairs(ns.MapLog and ns.MapLog.samples or {}) do line("map row " .. q .. ":", text) end
     line("quest log key:", table.concat({ GetBindingKey("TOGGLEQUESTLOG") }, ", "))
     local known, located, inZone = 0, 0, 0
     for _, e in ipairs(ns.Model.entries) do

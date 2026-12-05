@@ -155,10 +155,18 @@ local function addBlizzardButton()
     local anchor = _G.WorldMapFrame or host
     if blizzButton or not host or not anchor then return end
     blizzButton = CreateFrame("Button", nil, anchor, "UIPanelButtonTemplate")
-    blizzButton:SetSize(90, 20)
+    blizzButton:SetSize(86, 20)
     blizzButton:SetText("Zonebound")
     blizzButton:SetFrameStrata("HIGH")
-    blizzButton:SetPoint("BOTTOMRIGHT", anchor, "TOPRIGHT", -20, -2)
+    blizzButton:SetFrameLevel(anchor:GetFrameLevel() + 20)
+    -- In the map's title bar, left of the quest search box (and of the map button beside it).
+    -- Fallback: inside the frame's top-left, after the title.
+    local search = _G.QuestScrollFrame and _G.QuestScrollFrame.SearchBox
+    if search then
+        blizzButton:SetPoint("RIGHT", search, "LEFT", -40, 0)
+    else
+        blizzButton:SetPoint("TOPLEFT", anchor, "TOPLEFT", 200, -2)
+    end
     blizzButton:SetScript("OnClick", function()
         if _G.WorldMapFrame and _G.WorldMapFrame:IsShown() then HideUIPanel(_G.WorldMapFrame) end
         if _G.QuestLogFrame and _G.QuestLogFrame:IsShown() then HideUIPanel(_G.QuestLogFrame) end

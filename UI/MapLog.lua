@@ -13,6 +13,8 @@ local MapLog = {}
 ns.MapLog = MapLog
 
 MapLog.stats = { hooked = false, rows = 0, decorated = 0 }
+-- Rows whose Blizzard text already had something in brackets (for /zb probe): [questID] = text
+MapLog.samples = {}
 
 local function enabled()
     return ns.db and ns.db.general.enabled and ns.db.log.mapLog ~= false
@@ -55,6 +57,9 @@ local function decorate(b)
     local cur = fs:GetText()
     if not cur or cur == "" or cur == b.zbApplied then return cur == b.zbApplied end
     local lines = fs:GetNumLines()
+    if cur:find("%[") and ns.util.Count(MapLog.samples) < 15 then
+        MapLog.samples[e.questID] = string.format("level %s: %s", tostring(e.level), cur:gsub("|", "||"))
+    end
     local base = cur:find("^%[%d") and cur or (levelTag(e) .. cur)
     for _, text in ipairs({ base .. suffix(e), base }) do
         fs:SetText(text)
