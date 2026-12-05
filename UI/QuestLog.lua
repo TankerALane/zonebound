@@ -242,15 +242,16 @@ local function pin(i)
     return t
 end
 
--- Black circle behind a turn-in "?" so it stands out on the map art (a square cut round with
--- the game's portrait mask; a plain dark square if masks aren't available).
+-- Dark circle behind a turn-in "?" so it stands out on the map art. The portrait mask image is
+-- a white circle; tinted black it makes the disc. (Masking a colour square didn't work on
+-- Forever: it stayed square.)
 local function pinBack(i)
     qmap.backs = qmap.backs or {}
     local b = qmap.backs[i]
     if not b then
         b = qmap.frame:CreateTexture(nil, "OVERLAY", nil, 1)
-        b:SetColorTexture(0, 0, 0, 0.85)
-        if b.SetMask then pcall(b.SetMask, b, "Interface\\CharacterFrame\\TempPortraitAlphaMask") end
+        b:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask")
+        b:SetVertexColor(0, 0, 0, 0.85)
         qmap.backs[i] = b
     end
     b:Show()
