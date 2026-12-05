@@ -48,6 +48,9 @@ describe("smoke", function()
         ns.Tracker.ToggleView(); assert.equal("custom", ns.db.tracker.view)
         ns.Tracker.Refresh()
         ns.Tracker.ToggleView(); assert.equal("zone", ns.db.tracker.view)
+        ns.db.tracker.sort = "level"
+        ns.Tracker.ToggleSort(); assert.equal("distance", ns.db.tracker.sort)
+        ns.Tracker.ToggleSort(); assert.equal("level", ns.db.tracker.sort)
         ns.db.log.scope = "custom"
         ns.QuestLog.ShowQuest(102)
         assert.equal("custom", ns.db.log.scope)

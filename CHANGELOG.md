@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Tracker: a sort button in the header (Zone and Custom views) switches between lowest level first and
+  closest first.
 - New Custom view: pick the quests you want from a quest's right-click menu (or Shift-Middle-click). The
   tracker's view button cycles Zone, All and Custom (right-click it to choose), and the quest log has a Custom tab.
   `/zb custom` switches to it.

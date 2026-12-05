@@ -16,7 +16,7 @@ ns.Tracker = Tracker
 
 local W, T = ns.W, ns.Tracking
 local root, frame, header, scroll, content
-local zoneText, countText, viewButton, collapseButton, noteText, grip
+local zoneText, countText, viewButton, collapseButton, sortButton, noteText, grip
 local rows, sections, items = {}, {}, {}
 local usedRows, usedSections, usedItems = 0, 0, 0
 local pollTicker, fadeTicker
@@ -343,6 +343,11 @@ local function updateHeader(shownCount)
     countText.state = state
     viewButton:SetLabel(Tracker.VIEW_NAMES[view] or "Zone")
     collapseButton:SetShown(view == "all")
+    -- Zone and Custom views: quick switch between lowest level first and closest first.
+    sortButton:SetShown(view ~= "all")
+    sortButton:SetLabel(Tracker.SORT_LABELS[opt().sort] or "Level")
+    countText:ClearAllPoints()
+    countText:SetPoint("RIGHT", view == "all" and collapseButton or sortButton, "LEFT", -4, 0)
 end
 
 -- How tall the list may get. Zone view: "Max height". All view (with "Fit every quest" on):
@@ -533,6 +538,7 @@ function Tracker.ApplySettings()
     W.Backdrop(frame, "tracker")
     viewButton:Restyle()
     collapseButton:Restyle()
+    sortButton:Restyle()
     frame:SetMovable(true)
     ns.OutOfCombat("trackerPosition", function()
         applyPosition()
@@ -611,6 +617,16 @@ function Tracker.Toggle()
     Tracker.Refresh()
 end
 
+Tracker.SORT_LABELS = { level = "Level", levelDesc = "Level-", xp = "XP", distance = "Near",
+    progress = "Prog", name = "Name" }
+
+-- Header sort button: closest first <-> lowest level first (other sorts go to closest first).
+function Tracker.ToggleSort()
+    opt().sort = opt().sort == "distance" and "level" or "distance"
+    Tracker.UpdateTickers()
+    Tracker.Refresh()
+end
+
 function Tracker.CollapseAll()
     for q in pairs(ns.char.expanded) do ns.char.expanded[q] = nil end
     Tracker.Refresh()
@@ -670,6 +686,12 @@ local function build()
     W.Tooltip(collapseButton, { "Collapse all" })
     countText = CreateFrame("Button", nil, header)
     countText:SetSize(70, 18)
+    sortButton = W.Button(header, "Level", 40, 16, function() Tracker.ToggleSort() end)
+    sortButton:SetPoint("RIGHT", viewButton, "LEFT", -3, 0)
+    W.Tooltip(sortButton, function()
+        return { "Sort", "Click: switch between lowest level first (Level) and closest first (Near).",
+            "More orders in Settings > Tracker > Sort by." }
+    end)
     countText:SetPoint("RIGHT", collapseButton, "LEFT", -4, 0)
     countText.fs = W.Text(countText, "small")
     countText.fs:SetPoint("RIGHT")
