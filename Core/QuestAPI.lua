@@ -170,6 +170,51 @@ function Q.UnitOnQuest(unit, questID)
     return index and call("IsUnitOnQuest", index, unit) and true or false
 end
 
+-- Group members' progress on a quest, from Blizzard's party progress tooltip data
+-- (C_TooltipInfo.GetQuestPartyProgress, as Questie's Forever tracker uses it). Returns
+-- { { name, class, complete, objectives = { { text, fulfilled, required } } } } without the
+-- player, or nil when the client doesn't offer it (or keeps the values hidden).
+local function secret(v)
+    return type(issecretvalue) == "function" and issecretvalue(v)
+end
+
+function Q.PartyProgress(questID)
+    if not resolve("C_TooltipInfo.GetQuestPartyProgress") then return nil end
+    local types = Enum and Enum.TooltipDataLineType
+    if not (types and types.QuestPlayer and types.QuestObjective) then return nil end
+    local data = call("C_TooltipInfo.GetQuestPartyProgress", questID, true, false)
+    if type(data) ~= "table" or secret(data) then return nil end
+    local surface = TooltipUtil and TooltipUtil.SurfaceArgs
+    if surface then pcall(surface, data) end
+    if type(data.lines) ~= "table" then return nil end
+    local playerGUID = call("UnitGUID", "player")
+    local out, member = {}, nil
+    for _, line in ipairs(data.lines) do
+        if type(line) ~= "table" or secret(line) then return nil end
+        if surface then pcall(surface, line) end
+        if secret(line.type) or secret(line.leftText) then return nil end
+        if line.type == types.QuestPlayer and type(line.leftText) == "string" then
+            local guid = not secret(line.guid) and line.guid or nil
+            local class = guid and select(2, call("GetPlayerInfoByGUID", guid)) or nil
+            member = { name = line.leftText, class = class, complete = false, objectives = {} }
+            if not (guid and guid == playerGUID) then out[#out + 1] = member end
+        elseif line.type == types.QuestObjective and member and type(line.leftText) == "string" then
+            local f, r = line.numFulfilled, line.numRequired
+            if secret(f) or secret(r) or secret(line.completed) then return nil end
+            local counted = type(f) == "number" and type(r) == "number" and r > 0
+            if line.leftText == QUEST_PROGRESS_TOOLTIP_QUEST_ON_QUEST or (line.completed and not counted) then
+                member.complete = true
+            else
+                member.objectives[#member.objectives + 1] = {
+                    text = line.leftText, fulfilled = counted and f or nil, required = counted and r or nil,
+                    done = line.completed and true or false,
+                }
+            end
+        end
+    end
+    return out
+end
+
 function Q.IsWatched(questID)
     if resolve("C_QuestLog.GetQuestWatchType") then
         return call("C_QuestLog.GetQuestWatchType", questID) ~= nil

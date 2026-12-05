@@ -133,6 +133,36 @@ function C.ComboName(combo)
     return (C.MOD_NAMES[mod] or "") .. (C.BUTTON_NAMES[button] or button)
 end
 
+C.SHORT_NAMES = {
+    open = "Open", share = "Share", untrack = "Untrack", track = "Track", abandon = "Abandon", link = "Link",
+    map = "Map", pin = "Pin", custom = "Custom", hide = "Hide", menu = "Menu",
+}
+local MOD_SHORT = { shift = "Shift", ctrl = "Ctrl", alt = "Alt" }
+
+-- Compact tooltip form: one line per mouse button,
+-- "Left: Open · Shift: Link · Ctrl: Map · Alt: Pin". Buttons with nothing bound are left out.
+function C.DescribeCompact(bindings)
+    local out = {}
+    for _, b in ipairs(C.BUTTONS) do
+        local parts = {}
+        local plain = bindings[b]
+        local any = plain and plain ~= "none"
+        for _, m in ipairs(C.MODIFIERS) do
+            local a = m ~= "" and bindings[C.Combo(b, m)]
+            if a and a ~= "none" then
+                any = true
+                parts[#parts + 1] = MOD_SHORT[m] .. ": " .. (C.SHORT_NAMES[a] or a)
+            end
+        end
+        if any then
+            local first = C.BUTTON_NAMES[b] .. ": " .. ((plain and plain ~= "none") and (C.SHORT_NAMES[plain] or plain) or "-")
+            table.insert(parts, 1, first)
+            out[#out + 1] = table.concat(parts, " \194\183 ")
+        end
+    end
+    return out
+end
+
 -- { "Left: Open in log", ... } for bound combos, in COMBOS order.
 function C.Describe(bindings)
     local out = {}

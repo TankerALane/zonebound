@@ -260,16 +260,33 @@ function W.TitleText(e, withLevel)
 end
 
 -- Tooltip lines: who in the group is also on the quest, in class colours.
+-- With Blizzard's party progress available, each member's objectives follow their name
+-- ("3/10 Bloodscalp Ear", grey when done) or "Ready to turn in"; otherwise just the names.
 function W.AddPartyLines(tooltip, e)
     if not (e.party and #e.party > 0) then return end
+    local progress = ns.QuestAPI.PartyProgress(e.questID)
+    local members = (progress and #progress > 0) and progress or e.party
     tooltip:AddLine(" ")
-    tooltip:AddLine(string.format("Also on this quest (%d):", #e.party), 0.4, 0.73, 1)
-    for _, m in ipairs(e.party) do
+    tooltip:AddLine(string.format("Also on this quest (%d):", #members), 0.4, 0.73, 1)
+    for _, m in ipairs(members) do
         local c = m.class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[m.class]
-        if c then
-            tooltip:AddLine("  " .. m.name, c.r, c.g, c.b)
+        local r, g, b = 1, 1, 1
+        if c then r, g, b = c.r, c.g, c.b end
+        if m.complete then
+            tooltip:AddDoubleLine("  " .. m.name, "Ready to turn in", r, g, b, 0.3, 1, 0.3)
         else
-            tooltip:AddLine("  " .. m.name, 1, 1, 1)
+            tooltip:AddLine("  " .. m.name, r, g, b)
+        end
+        for _, o in ipairs(m.objectives or {}) do
+            local text = o.text
+            if o.required and not text:find("%d+%s*/%s*%d+") then
+                text = string.format("%d/%d %s", o.fulfilled or 0, o.required, text)
+            end
+            if o.done then
+                tooltip:AddLine("      " .. text, 0.55, 0.55, 0.55)
+            else
+                tooltip:AddLine("      " .. text, 0.9, 0.9, 0.9)
+            end
         end
     end
 end

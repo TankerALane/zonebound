@@ -62,7 +62,7 @@ local function listRow()
             W.AddPartyLines(GameTooltip, e)
             if opt().bindingTips then
                 GameTooltip:AddLine(" ")
-                for _, l in ipairs(ns.Clicks.Describe(ns.db.clicks.log)) do GameTooltip:AddLine(l, 0.6, 0.8, 1) end
+                for _, l in ipairs(ns.Clicks.DescribeCompact(ns.db.clicks.log)) do GameTooltip:AddLine(l, 0.5, 0.7, 0.9) end
             end
             GameTooltip:Show()
         end)

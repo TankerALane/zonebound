@@ -218,6 +218,19 @@ function wow.new(opts)
     G.UnitName = function(u) return ({ player = "Tarahawk", party1 = "Syl", party2 = "Sugarfree" })[u] end
     G.UnitClass = function(u) return "Druid", u == "party1" and "DRUID" or "MAGE" end
     G.RAID_CLASS_COLORS = { DRUID = { r = 1, g = 0.49, b = 0.04 }, MAGE = { r = 0.25, g = 0.78, b = 0.92 } }
+    -- Blizzard's party progress tooltip data: the player and Syl on quest 101.
+    G.Enum = { TooltipDataLineType = { QuestPlayer = 31, QuestObjective = 32 } }
+    G.UnitGUID = function(u) return u == "player" and "Player-1" or nil end
+    G.GetPlayerInfoByGUID = function(guid) return "Druid", guid == "Player-2" and "DRUID" or "HUNTER" end
+    G.C_TooltipInfo = { GetQuestPartyProgress = function(q)
+        if q ~= 101 then return { lines = {} } end
+        return { lines = {
+            { type = 31, leftText = "Tarahawk", guid = "Player-1" },
+            { type = 32, leftText = "Kobold Vermin slain", numFulfilled = 7, numRequired = 10 },
+            { type = 31, leftText = "Syl", guid = "Player-2" },
+            { type = 32, leftText = "Kobold Vermin slain", numFulfilled = 3, numRequired = 10 },
+        } }
+    end }
     G.C_QuestLog = {
         IsUnitOnQuest = function(unit, q) return unit == "party1" and q == 101 end,
         GetNumQuestLogEntries = function() return #log, 3 end,
