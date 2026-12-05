@@ -1,8 +1,15 @@
 name: Release
 
-# On a pushed version tag (e.g. v0.1.0): package with the BigWigs packager, upload to
-# CurseForge (project 1852497, secret CF_API_KEY) and create a GitHub release. Tags
-# containing "alpha" or "beta" are uploaded as alpha/beta files.
+# On a pushed version tag: package with the BigWigs packager, upload to CurseForge
+# (project 1852497, secret CF_API_KEY) and create a GitHub release.
+#
+# Release type:
+#   - Before 1.0 (tags v0.x.y, e.g. v0.1.1): uploaded as BETA files.
+#   - From v1.0.0: plain tags are full releases; tags containing "alpha" or "beta" are
+#     alpha/beta files (the packager's own rules).
+# The packager has no option for the release type, so pre-1.0 runs patch the one line in its
+# release.sh that marks plain tags as "release". If that line ever moves, the run fails
+# instead of publishing a full release.
 #
 # Run it by hand from the Actions tab for a DRY RUN: it builds the zip without uploading
 # anything and attaches it to the run so it can be checked.
@@ -25,15 +32,35 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Get the packager
+        env:
+          TAG: ${{ github.ref_name }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          git clone --quiet --depth 1 --branch v2 https://github.com/BigWigsMods/packager "$RUNNER_TEMP/packager"
+          if [[ "$EVENT" == "push" && "$TAG" =~ ^v0\. ]]; then
+            f="$RUNNER_TEMP/packager/release.sh"
+            before=$(grep -c 'file_type="beta"' "$f")
+            sed -i 's/^\t\tfile_type="release"$/\t\tfile_type="beta"/' "$f"
+            after=$(grep -c 'file_type="beta"' "$f")
+            if [[ "$after" -ne $((before + 1)) ]]; then
+              echo "::error::Could not switch the packager to beta for pre-1.0 tag $TAG; not releasing."
+              exit 1
+            fi
+            echo "Pre-1.0 tag $TAG: uploading as beta."
+          fi
+          "$RUNNER_TEMP/packager/setup-packager.sh"
+        shell: bash
+
       - name: Package and release (tag)
         if: github.event_name == 'push'
-        uses: BigWigsMods/packager@v2
+        run: '"$RUNNER_TEMP/packager/release.sh"'
+        shell: bash
 
       - name: Package only (dry run, nothing uploaded)
         if: github.event_name == 'workflow_dispatch'
-        uses: BigWigsMods/packager@v2
-        with:
-          args: -d
+        run: '"$RUNNER_TEMP/packager/release.sh" -d'
+        shell: bash
 
       - name: Keep the dry-run zip
         if: github.event_name == 'workflow_dispatch'

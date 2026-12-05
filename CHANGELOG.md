@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.1.1
 
 - Quest log: the window can be resized from its bottom-right corner; size and position are remembered
   (reset in Settings > Quest log). The default size is unchanged.
