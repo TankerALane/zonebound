@@ -1,0 +1,25 @@
+# Local-only build brief (contains machine paths)
+ZONEBOUND_BUILD_PROMPT.md
+
+# Embedded libraries: releases get them from .pkgmeta externals, scripts/sync.ps1 vendors them locally
+Libs/
+
+# Packager output
+.release/
+*.zip
+
+# Editors and OS
+.vscode/
+.idea/
+.claude/settings.local.json
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Lua tooling
+luacov.*.out
+
+# Never commit secrets
+.env
+*.secret
