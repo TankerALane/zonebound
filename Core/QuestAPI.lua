@@ -147,6 +147,29 @@ end
 -- Watches
 ---------------------------------------------------------------------------
 
+-- Group members (party, or raid when in one), without the player.
+function Q.GroupUnits()
+    local out = {}
+    if call("IsInRaid") then
+        for i = 1, call("GetNumGroupMembers") or 0 do
+            local u = "raid" .. i
+            if not call("UnitIsUnit", u, "player") then out[#out + 1] = u end
+        end
+    elseif call("IsInGroup") then
+        for i = 1, call("GetNumSubgroupMembers") or 0 do out[#out + 1] = "party" .. i end
+    end
+    return out
+end
+
+-- Is a group member on this quest? (The game shares this within the group.)
+function Q.UnitOnQuest(unit, questID)
+    if resolve("C_QuestLog.IsUnitOnQuest") then
+        return call("C_QuestLog.IsUnitOnQuest", unit, questID) and true or false
+    end
+    local index = resolve("IsUnitOnQuest") and Q.LogIndex(questID)
+    return index and call("IsUnitOnQuest", index, unit) and true or false
+end
+
 function Q.IsWatched(questID)
     if resolve("C_QuestLog.GetQuestWatchType") then
         return call("C_QuestLog.GetQuestWatchType", questID) ~= nil
@@ -307,6 +330,7 @@ end
 
 -- Names the probe lists (present / missing).
 Q.PROBE_FUNCTIONS = {
+    "C_QuestLog.IsUnitOnQuest",
     "C_QuestLog.GetInfo", "C_QuestLog.GetNumQuestLogEntries", "C_QuestLog.GetQuestObjectives",
     "C_QuestLog.AddQuestWatch", "C_QuestLog.RemoveQuestWatch", "C_QuestLog.GetQuestWatchType",
     "C_QuestLog.IsComplete", "C_QuestLog.IsPushableQuest", "C_QuestLog.SetSelectedQuest",

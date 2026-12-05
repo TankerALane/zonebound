@@ -36,6 +36,18 @@ describe("smoke", function()
         assert.is_nil(ns.Zones.ToWorld(721, 50, 50))
     end)
 
+    it("counts group members on a quest", function()
+        local e = ns.Model.byID[101]
+        assert.equal(1, #e.party)
+        assert.equal("Syl", e.party[1].name)
+        assert.equal(0, #ns.Model.byID[102].party)
+        assert.truthy(ns.W.TitleText(e):find("[1]", 1, true))
+        assert.is_nil(ns.W.TitleText(ns.Model.byID[102]):find("|cff66bbff", 1, true))
+        env.fire("GROUP_ROSTER_UPDATE")
+        env.runTimers()
+        assert.equal(0, #env.errors)
+    end)
+
     it("keeps a Custom list the player picks, shown in the tracker and the log", function()
         assert.is_true(ns.Model.ToggleCustom(102))
         ns.Clicks.Run("custom", 103, nil, "tracker")

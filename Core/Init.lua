@@ -68,6 +68,7 @@ ns.DB_VERSION = 1
 -- Per-character settings profile (lives in ZoneboundDB.profiles[charKey]).
 ns.PROFILE_DEFAULTS = {
     general = {
+        partyCount = true,         -- "[N]" before quests group members are also on
         enabled = true,
         mode = "track",            -- "track" (changes watched quests) | "filter" (hides rows only)
         replaceTracker = true,

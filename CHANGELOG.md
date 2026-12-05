@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Group: quests your party or raid members are also on show "[N]" before the title (like Blizzard's log);
+  hover a row in the tracker or the log to see who (setting: General > Show group members on a quest).
 ## v0.2.0
 
 - New Custom view: pick the quests you want from a quest's right-click menu (or Shift-Middle-click). The

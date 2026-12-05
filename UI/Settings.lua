@@ -153,6 +153,8 @@ local function generalPage()
         .. "put back to what it was).")
     p:Check("Replace quest log", setting("general", "replaceLog"),
         "The quest log key (L) opens Zonebound's log. Blizzard's log stays one button away.")
+    p:Check("Show group members on a quest", setting("general", "partyCount"),
+        "\"[2]\" before a quest two group members are also on. Hover a tracker row to see who.")
     p:Header("Zone memory")
     p:Text("Zonebound remembers which quests you keep tracked in each zone.")
     p:Button("Reset this zone's memory", function() ns.Model.ResetZone() end)

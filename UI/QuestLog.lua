@@ -53,10 +53,17 @@ local function listRow()
             end
         end)
         r:SetScript("OnEnter", function(self)
-            if not (self.questID and opt().bindingTips) then return end
+            local e = self.questID and ns.Model.byID[self.questID]
+            if not e then return end
+            local party = e.party and #e.party > 0
+            if not (opt().bindingTips or party) then return end
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:SetText("Click actions", 1, 0.82, 0)
-            for _, l in ipairs(ns.Clicks.Describe(ns.db.clicks.log)) do GameTooltip:AddLine(l, 0.6, 0.8, 1) end
+            GameTooltip:SetText(W.TitleText(e), 1, 0.82, 0)
+            W.AddPartyLines(GameTooltip, e)
+            if opt().bindingTips then
+                GameTooltip:AddLine(" ")
+                for _, l in ipairs(ns.Clicks.Describe(ns.db.clicks.log)) do GameTooltip:AddLine(l, 0.6, 0.8, 1) end
+            end
             GameTooltip:Show()
         end)
         r:SetScript("OnLeave", function() GameTooltip:Hide() end)

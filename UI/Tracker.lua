@@ -54,6 +54,7 @@ local function rowTooltip(self)
     if e.xp then GameTooltip:AddLine(e.xp .. " XP", 0.6, 0.8, 1) end
     if ns.char.pinned[e.questID] then GameTooltip:AddLine("Pinned", 0.3, 0.83, 0.71) end
     if ns.char.custom[e.questID] then GameTooltip:AddLine("In Custom", 0.3, 0.83, 0.71) end
+    W.AddPartyLines(GameTooltip, e)
     if opt().bindingTips then
         GameTooltip:AddLine(" ")
         for _, l in ipairs(ns.Clicks.Describe(ns.db.clicks.tracker)) do GameTooltip:AddLine(l, 0.6, 0.8, 1) end

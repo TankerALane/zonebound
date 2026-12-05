@@ -211,7 +211,15 @@ function wow.new(opts)
     local byID = {}
     for i, e in ipairs(log) do if e.questID then byID[e.questID] = e; e.index = i end end
     local selected = 0
+    -- A party of two; Syl is on quest 101.
+    G.IsInRaid = function() return false end
+    G.IsInGroup = function() return true end
+    G.GetNumSubgroupMembers = function() return 2 end
+    G.UnitName = function(u) return ({ player = "Tarahawk", party1 = "Syl", party2 = "Sugarfree" })[u] end
+    G.UnitClass = function(u) return "Druid", u == "party1" and "DRUID" or "MAGE" end
+    G.RAID_CLASS_COLORS = { DRUID = { r = 1, g = 0.49, b = 0.04 }, MAGE = { r = 0.25, g = 0.78, b = 0.92 } }
     G.C_QuestLog = {
+        IsUnitOnQuest = function(unit, q) return unit == "party1" and q == 101 end,
         GetNumQuestLogEntries = function() return #log, 3 end,
         GetInfo = function(i)
             local e = log[i]

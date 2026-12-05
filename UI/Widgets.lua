@@ -252,7 +252,26 @@ function W.TitleText(e, withLevel)
         local tag = e.suggestedGroup and e.suggestedGroup > 1 and "+" or ""
         title = string.format("[%d%s] %s", e.level or 0, tag, title)
     end
+    -- Group members also on the quest, as Blizzard's log shows it: "[2] [30] Title".
+    if e.party and #e.party > 0 and ns.db.general.partyCount ~= false then
+        title = string.format("|cff66bbff[%d]|r %s", #e.party, title)
+    end
     return title
+end
+
+-- Tooltip lines: who in the group is also on the quest, in class colours.
+function W.AddPartyLines(tooltip, e)
+    if not (e.party and #e.party > 0) then return end
+    tooltip:AddLine(" ")
+    tooltip:AddLine(string.format("Also on this quest (%d):", #e.party), 0.4, 0.73, 1)
+    for _, m in ipairs(e.party) do
+        local c = m.class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[m.class]
+        if c then
+            tooltip:AddLine("  " .. m.name, c.r, c.g, c.b)
+        else
+            tooltip:AddLine("  " .. m.name, 1, 1, 1)
+        end
+    end
 end
 
 function W.Start()

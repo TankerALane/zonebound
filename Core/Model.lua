@@ -101,6 +101,7 @@ local function buildEntries()
         log[q.questID] = true
     end
     Model.entries, Model.byID, Model.log = entries, byID, log
+    Model.UpdateParty()
     Model.count, Model.max = Q.Counts()
     if Model.count == 0 then Model.count = #entries end
 end
@@ -354,6 +355,38 @@ end
 -- Start
 ---------------------------------------------------------------------------
 
+-- Group members on each quest: e.party = { { name, class } } (empty when alone). Returns
+-- whether anything changed.
+function Model.UpdateParty()
+    local Q = ns.QuestAPI
+    local units = Q.GroupUnits()
+    local changed = false
+    for _, e in ipairs(Model.entries) do
+        local list = {}
+        for _, u in ipairs(units) do
+            if Q.UnitOnQuest(u, e.questID) then
+                local name = Q.Call("UnitName", u)
+                local _, class = Q.Call("UnitClass", u)
+                if name then list[#list + 1] = { name = name, class = class } end
+            end
+        end
+        local old = e.party or {}
+        if #old ~= #list then
+            changed = true
+        else
+            for i = 1, #list do
+                if old[i].name ~= list[i].name then changed = true break end
+            end
+        end
+        e.party = list
+    end
+    return changed
+end
+
+local function partyChanged()
+    if Model.UpdateParty() then ns.Fire("MODEL_UPDATED") end
+end
+
 function Model.Start()
     -- Restore the tracked set: the watch list is the truth in Track mode.
     Model.tracked = {}
@@ -373,6 +406,11 @@ function Model.Start()
         end)
     end
     ns.On("QUEST_WATCH_LIST_CHANGED", function() ns.Throttle("watchlist", 0.2, onWatchListChanged) end)
+    -- Group members joining, leaving, or changing their quest logs.
+    ns.On("GROUP_ROSTER_UPDATE", function() ns.Throttle("party", 0.5, partyChanged) end)
+    ns.On("UNIT_QUEST_LOG_CHANGED", function(_, unit)
+        if unit ~= "player" then ns.Throttle("party", 0.5, partyChanged) end
+    end)
     ns.Listen("QUESTIE_READY", Model.Refresh)
     Model.RefreshNow()
 end
