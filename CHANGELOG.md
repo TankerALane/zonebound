@@ -1,20 +1,22 @@
 # Changelog
 
-## Unreleased
+## v0.2.0
 
-- Quests whose items are found all over the world (e.g. Nogg's Ring Redo) are placed in the zone where you hand
-  them in, instead of in every zone the items drop in.
-- Quest log: a map under the quest details shows where to go: unfinished objective spots, or the turn-in
-  once complete, and you when you're on that map. Click it to open the world map (setting: Quest log). The map is shown fully revealed, or only as far as you've explored
-  (setting: Quest log > Map shows).
-- Tracker: a sort button in the header (Zone and Custom views) switches between lowest level first and
-  closest first.
 - New Custom view: pick the quests you want from a quest's right-click menu (or Shift-Middle-click). The
   tracker's view button cycles Zone, All and Custom (right-click it to choose), and the quest log has a Custom tab.
   `/zb custom` switches to it.
+- Quest log: a map under the quest details shows where to go: unfinished objective spots, or the turn-in
+  (a yellow ? on a dark circle) once complete, and you when you're on that map. Click it to open the world map.
+  The map is shown fully revealed, or only as far as you've explored (settings: Quest log).
+- Tracker: a sort button in the header (Zone and Custom views) switches between lowest level first and
+  closest first.
 - The world map's quest log shows each quest's level and XP (setting: Quest log).
+- Quests whose items are found all over the world (e.g. Nogg's Ring Redo) are placed in the zone where you hand
+  them in, instead of in every zone the items drop in.
 - Fixed: several settings could not be changed (Replace tracker, Replace quest log, Mode, the Zone rules
   checkboxes and Faded opacity) and raised a Lua error when clicked.
+- Fixed: the Zonebound button on the world map sat above the map frame, and was hidden under Leatrix Maps'
+  title bar. It now sits in the title bar, left of the quest search box.
 
 ## v0.1.1
 
