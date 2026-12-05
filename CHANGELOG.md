@@ -1,5 +1,7 @@
 # Changelog
 
+## Unreleased
+
 ## v0.2.2
 
 - Group: hovering a quest shows how far each group member is with it (their objective counts, or "Ready to
