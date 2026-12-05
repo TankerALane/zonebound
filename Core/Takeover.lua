@@ -172,9 +172,20 @@ local function addBlizzardButton()
         if _G.QuestLogFrame and _G.QuestLogFrame:IsShown() then HideUIPanel(_G.QuestLogFrame) end
         ns.QuestLog.Show()
     end)
+    -- Map addons (Leatrix Maps) draw their own title bar far above the map's frame level;
+    -- stay above whatever the search box sits on. Done a frame later, after their layout.
+    local function raise()
+        local level = anchor:GetFrameLevel() + 20
+        if search then level = math.max(level, search:GetFrameLevel() + 2) end
+        blizzButton:SetFrameLevel(math.min(level, 10000))
+    end
     local function update()
         local show = ns.db.general.enabled and ns.db.general.replaceLog and host:IsVisible()
         blizzButton:SetShown(show and true or false)
+        if show then
+            raise()
+            C_Timer.After(0, raise)
+        end
     end
     host:HookScript("OnShow", update)
     host:HookScript("OnHide", update)
