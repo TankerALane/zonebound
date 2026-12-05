@@ -4,7 +4,8 @@
 
 - Group: hovering a quest shows how far each group member is with it (their objective counts, or "Ready to
   turn in"), from Blizzard's party progress.
-- The click-action list in row tooltips is now one line per mouse button instead of one per click.
+- The click-action list in row tooltips only shows while you hold Shift (a "Hold Shift for click actions" hint
+  otherwise); settings: Tracker / Quest log > Click actions in row tooltips (While holding Shift, Always, Never).
 - Tracker: fits its quests in every view by default, up to the screen edge (the 420px Max height is gone).
   Drag the corner grip to give it any width and height you like; the list scrolls inside. Right-click the
   header > Automatic height (or the button in settings) to go back.

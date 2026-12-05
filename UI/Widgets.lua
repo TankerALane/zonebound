@@ -259,6 +259,36 @@ function W.TitleText(e, withLevel)
     return title
 end
 
+-- Click actions in row tooltips: "always", "shift" (only while Shift is held; a hint line
+-- otherwise) or "never". Older profiles only have bindingTips (false = never).
+function W.ClickTipsMode(o)
+    if o.clickTips == "always" or o.clickTips == "shift" or o.clickTips == "never" then return o.clickTips end
+    return o.bindingTips == false and "never" or "shift"
+end
+
+function W.AddClickTips(tooltip, o, bindings)
+    local mode = W.ClickTipsMode(o)
+    if mode == "never" then return end
+    tooltip:AddLine(" ")
+    if mode == "shift" and not IsShiftKeyDown() then
+        tooltip:AddLine("Hold Shift for click actions", 0.5, 0.5, 0.5)
+        return
+    end
+    for _, l in ipairs(ns.Clicks.Describe(bindings)) do tooltip:AddLine(l, 0.6, 0.8, 1) end
+end
+
+-- Pressing or releasing Shift while a row's tooltip is up redraws it. Rows opt in with
+-- frame.zbTip = true.
+local tipWatcher = CreateFrame("Frame")
+tipWatcher:RegisterEvent("MODIFIER_STATE_CHANGED")
+tipWatcher:SetScript("OnEvent", function(_, _, key)
+    if key ~= "LSHIFT" and key ~= "RSHIFT" then return end
+    if not GameTooltip:IsShown() then return end
+    local owner = GameTooltip:GetOwner()
+    local onEnter = owner and owner.zbTip and owner:GetScript("OnEnter")
+    if onEnter then onEnter(owner) end
+end)
+
 -- Tooltip lines: who in the group is also on the quest, in class colours.
 -- With Blizzard's party progress available, each member's objectives follow their name
 -- ("3/10 Bloodscalp Ear", grey when done) or "Ready to turn in"; otherwise just the names.

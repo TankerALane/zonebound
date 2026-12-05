@@ -49,6 +49,10 @@ describe("smoke", function()
         assert.equal("DRUID", progress[1].class)
         assert.equal(3, progress[1].objectives[1].fulfilled)
         ns.W.AddPartyLines(env.G.GameTooltip, e)
+        assert.equal("shift", ns.W.ClickTipsMode({}))                       -- default: hold Shift
+        assert.equal("never", ns.W.ClickTipsMode({ bindingTips = false }))   -- older profiles that turned it off
+        assert.equal("always", ns.W.ClickTipsMode({ clickTips = "always" }))
+        ns.W.AddClickTips(env.G.GameTooltip, ns.db.tracker, ns.db.clicks.tracker)
         env.fire("GROUP_ROSTER_UPDATE")
         env.runTimers()
         assert.equal(0, #env.errors)

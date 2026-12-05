@@ -126,6 +126,19 @@ function Page:Button(text, fn, tip, width)
     return b
 end
 
+local CLICK_TIPS = { { "shift", "While holding Shift" }, { "always", "Always" }, { "never", "Never" } }
+
+-- Binding for the click-tips dropdown (reads older profiles' bindingTips too).
+local function clickTips(group)
+    return {
+        get = function() return W.ClickTipsMode(ns.db[group]) end,
+        set = function(v)
+            ns.db[group].clickTips = v
+            changed(group)
+        end,
+    }
+end
+
 local function setting(group, key, what)
     return {
         get = function() return ns.db[group][key] end,
@@ -204,7 +217,7 @@ local function trackerPage()
     p:Check("Objectives of completed quests", setting("tracker", "completedObjectives"))
     p:Check("Quest item buttons", setting("tracker", "itemButtons"))
     p:Check("Show XP", setting("tracker", "showXP"))
-    p:Check("Click-binding tips on rows", setting("tracker", "bindingTips"))
+    p:Dropdown("Click actions in row tooltips", CLICK_TIPS, clickTips("tracker"), 220)
     p:Header("All Quests view")
     p:Check("Allow several expanded rows", setting("tracker", "allowMultiExpand"))
     p:Check("\"Open in log\" click expands the row instead", setting("tracker", "expandOnClick"))
@@ -239,7 +252,7 @@ local function logPage()
     local p = newPage("Quest log")
     p:Dropdown("Opens on", { { "zone", "Current zone" }, { "all", "All quests" }, { "custom", "Custom" } },
         setting("log", "scope"))
-    p:Check("Click-binding tips on rows", setting("log", "bindingTips"))
+    p:Dropdown("Click actions in row tooltips", CLICK_TIPS, clickTips("log"), 220)
     p:Check("Show XP in the quest list", setting("log", "showXP"))
     p:Check("Map under the quest details", setting("log", "showMap"),
         "The quest's zone with its unfinished objective spots, or the turn-in once it's complete.")
