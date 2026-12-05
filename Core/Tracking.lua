@@ -249,3 +249,27 @@ function T.PruneExpanded(expanded, log)
         if not log[q] then expanded[q] = nil end
     end
 end
+
+-- Which way the tracker grows as quests are added. The frame is anchored by the opposite
+-- corner, so that corner stays put: "downLeft" pins the top-right corner.
+T.GROW = { "downLeft", "downRight", "upLeft", "upRight" }
+T.GROW_NAMES = {
+    downLeft = "Down and left (top-right corner fixed)",
+    downRight = "Down and right (top-left corner fixed)",
+    upLeft = "Up and left (bottom-right corner fixed)",
+    upRight = "Up and right (bottom-left corner fixed)",
+}
+local GROW_CORNER = { downLeft = "TOPRIGHT", downRight = "TOPLEFT", upLeft = "BOTTOMRIGHT", upRight = "BOTTOMLEFT" }
+
+function T.GrowCorner(grow)
+    return GROW_CORNER[grow] or GROW_CORNER.downLeft
+end
+
+-- Offsets that keep a frame where it is when it is anchored by its grow corner to the same
+-- corner of its parent. Edges and parent size are in the frame's own (scaled) units.
+function T.GrowAnchor(grow, left, right, top, bottom, parentWidth, parentHeight)
+    local corner = T.GrowCorner(grow)
+    local x = corner:find("RIGHT") and (right - parentWidth) or left
+    local y = corner:find("TOP") and (top - parentHeight) or bottom
+    return corner, x, y
+end

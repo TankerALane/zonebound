@@ -192,6 +192,10 @@ local function trackerPage()
     p:Check("Distance hint on rows", setting("tracker", "distanceHint"))
     p:Header("Look and size")
     p:Check("Lock position", setting("tracker", "locked"))
+    local grows = {}
+    for _, g in ipairs(ns.Tracking.GROW) do grows[#grows + 1] = { g, ns.Tracking.GROW_NAMES[g] } end
+    local getGrow, setGrow = setting("tracker", "grow")
+    p:Dropdown("Grows", grows, getGrow, setGrow, 280)
     p:Slider("Width", 180, 500, 10, setting("tracker", "width"))
     p:Slider("Max height", 120, 900, 10, setting("tracker", "maxHeight"))
     p:Slider("Scale", 0.6, 1.6, 0.05, function() return ns.db.tracker.scale end, function(v)

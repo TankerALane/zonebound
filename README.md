@@ -16,7 +16,8 @@ pins stay with Questie or the built-in map: Zonebound is just a better log.
   now), **This zone**, **Pinned**, optional **Nearby**, and **Dungeon** (inside an instance,
   only that instance's quests). Level tag, difficulty color, objectives with counts, a
   "Ready to turn in" glow, quest item buttons, optional XP. Sort by level, XP, distance,
-  progress or name.
+  progress or name. Pinned to the top-right by default and grows down and left; it can
+  grow from any corner instead.
 - **All Quests view**: every quest in your log as one collapsed line each, closest first.
   Expand any row to see its objectives, zones and item button.
 - **Zone memory**: the first time you enter a zone, its quests are tracked. Untrack one
@@ -66,6 +67,7 @@ AddOns > Zonebound.
 | Shift-Right | Untrack |
 | Ctrl-Right | Share |
 | Alt-Right | Hide row |
+| Middle | Abandon (asks first) |
 
 ## Minimap / Data Broker
 

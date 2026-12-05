@@ -48,6 +48,7 @@ local DEFAULTS = {
     ["shift-RightButton"] = "untrack",
     ["ctrl-RightButton"] = "share",
     ["alt-RightButton"] = "hide",
+    MiddleButton = "abandon",      -- asks for confirmation first
 }
 
 function C.Defaults()

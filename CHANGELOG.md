@@ -16,7 +16,8 @@ First release, for WoW: Forever.
   (instances) or without Questie / QuestieDB.
 - Quest log window replacing L: current zone or all quests, search, quest text, rewards,
   zones and why, Share / Abandon / Track / Pin / Show on map.
-- Configurable click bindings for the tracker and the log.
+- Configurable click bindings for the tracker and the log (Middle-click abandons, after a prompt).
+- The tracker grows down and left from its top-right corner, or from any corner you pick.
 - Replaces Questie's tracker and the default tracker (restored exactly when turned off).
 - Native, Plain and Parchment looks; minimap button and Data Broker launcher.
 - Combat-safe quest item buttons.

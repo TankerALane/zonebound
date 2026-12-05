@@ -129,6 +129,8 @@ are written for busted and `tests/busted_shim.lua` runs them locally; CI runs re
 | D22 | Log cap: `C_QuestLog.GetMaxNumQuestsCanAccept()`, 40 if missing. Warning color from 5 below the cap. | Brief says 40; the API decides. |
 | D23 | Icon: `Media/icon.tga` is a **placeholder** (drawn by `scripts/make_placeholder_icon.py`: gold compass ring, teal needle, leather strap) because `zonebound_logo.png/.svg` aren't in `Media/` yet. Replace it with a 64x64 32-bit TGA made from the logo, same path. | Brief: leave a placeholder and note it. |
 | D24 | Brand accents from `dls_icon.svg`: teal `#4CD3B6` (default accent), ember `#E0904F`, cream `#F4F1EA`, plus WoW gold. | "Take accent colors from these". |
+| D26 | Middle-click defaults to **Abandon** (Austin, after v0.1 build). The confirmation popup guards accidental clicks; Middle with a modifier stays unbound. | Austin asked for an Abandon default. |
+| D27 | Tracker **grows down and left from its top-right corner** by default; Settings > Tracker > "Grows" picks any corner. After a drag or resize the frame is re-anchored by that corner (the client otherwise picks its own anchor, which changed the growth direction), and the resize grip moves to the side that moves. | Austin's request. |
 | D25 | Tests: busted specs in `tests/*_spec.lua`, run by busted in CI and by `tests/busted_shim.lua` locally. `tests/smoke_spec.lua` loads the whole addon against `tests/wowmock.lua` and drives login, zone changes, every click action, both views, the log, the probe and slash commands. | busted can't build here (no C compiler). |
 
 ## 3. In-game test checklist (for Austin)
@@ -150,6 +152,7 @@ Run `scripts\sync.ps1`, **fully restart WoW** (new TOC), turn on Lua errors (`/c
 13. **/reload** keeps zone memory, pins, expanded rows, tracker position and settings, and doesn't reset the current zone's tracking.
 14. **Log window**: search, Current zone / All quests, rewards with choice tooltips, Share greyed when not shareable, count `x/40` turns orange near the cap with drop suggestions on the tracker's counter tooltip.
 15. **Styles**: Native / Plain / Parchment, accent colors, font size.
+16. **Growth**: with the default, accept or track quests: the top-right corner stays put and the tracker grows down and left. Drag it elsewhere and repeat. Switch "Grows" to each other corner: the tracker doesn't jump, and it then grows away from that corner; the width grip is on the moving side. Middle-click a row: the Abandon prompt appears.
 
 Things most likely to need a fix after the probe: reward functions on Forever (probe "missing" list), whether `C_QuestLog.GetInfo` lists quests under collapsed headers, `SearchBoxTemplate` / `MinimalSliderTemplate` names, and the gradient glow.
 

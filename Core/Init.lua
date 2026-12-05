@@ -103,6 +103,7 @@ ns.PROFILE_DEFAULTS = {
         expandOnClick = false,     -- All view: the "Open in log" click expands the row instead
         distanceHint = true,
         bindingTips = true,
+        grow = "downLeft",         -- downLeft | downRight | upLeft | upRight (Tracking.GROW)
         point = { "TOPRIGHT", "UIParent", "TOPRIGHT", -90, -240 },
     },
     log = {

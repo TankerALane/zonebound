@@ -446,15 +446,35 @@ Tracker.QueueRefresh = queueRefresh
 -- Frame
 ---------------------------------------------------------------------------
 
+-- Re-anchor the frame by its grow corner without moving it, and save that. Dragging and
+-- resizing leave the frame anchored by whatever corner the client picks, so this runs after both.
 local function savePosition()
-    local point, _, relPoint, x, y = frame:GetPoint(1)
-    opt().point = { point, "UIParent", relPoint, x, y }
+    local left, right, top, bottom = frame:GetLeft(), frame:GetRight(), frame:GetTop(), frame:GetBottom()
+    if not (left and right and top and bottom) then return end
+    local s = frame:GetScale()
+    local corner, x, y = T.GrowAnchor(opt().grow, left, right, top, bottom,
+        UIParent:GetWidth() / s, UIParent:GetHeight() / s)
+    frame:ClearAllPoints()
+    frame:SetPoint(corner, UIParent, corner, x, y)
+    opt().point = { corner, "UIParent", corner, x, y }
 end
 
 local function applyPosition()
     local p = opt().point
     frame:ClearAllPoints()
     frame:SetPoint(p[1] or "TOPRIGHT", UIParent, p[3] or "TOPRIGHT", p[4] or -90, p[5] or -240)
+    if p[1] ~= T.GrowCorner(opt().grow) then savePosition() end
+end
+
+-- The resize grip sits on the side that moves when the width changes.
+local function placeGrip()
+    local left = T.GrowCorner(opt().grow):find("RIGHT") ~= nil
+    grip:ClearAllPoints()
+    grip:SetPoint(left and "BOTTOMLEFT" or "BOTTOMRIGHT", 0, 0)
+    grip.side = left and "LEFT" or "RIGHT"
+    for _, tex in ipairs({ grip:GetNormalTexture(), grip:GetHighlightTexture() }) do
+        if left then tex:SetTexCoord(1, 0, 0, 1) else tex:SetTexCoord(0, 1, 0, 1) end
+    end
 end
 
 local function logTooltip(self)
@@ -479,6 +499,10 @@ function Tracker.ApplySettings()
     viewButton:Restyle()
     collapseButton:Restyle()
     frame:SetMovable(true)
+    ns.OutOfCombat("trackerPosition", function()
+        applyPosition()
+        placeGrip()
+    end)
     grip:SetShown(not opt().locked)
     W.SetRole(noteText, "muted")
     -- Hide in combat through a state driver (works on a frame holding secure buttons).
@@ -607,17 +631,16 @@ local function build()
 
     grip = CreateFrame("Button", nil, frame)
     grip:SetSize(12, 12)
-    grip:SetPoint("BOTTOMRIGHT", 0, 0)
     grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
     grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
-    grip:SetScript("OnMouseDown", function() frame:StartSizing("RIGHT") end)
+    grip:SetScript("OnMouseDown", function() frame:StartSizing(grip.side or "RIGHT") end)
     grip:SetScript("OnMouseUp", function()
         frame:StopMovingOrSizing()
         opt().width = math.floor(frame:GetWidth() + 0.5)
         savePosition()
-        applyPosition()
         Tracker.Refresh()
     end)
+    placeGrip()
 end
 
 function Tracker.Start()
