@@ -1,8 +1,8 @@
 # Changelog
 
-## v0.1.0
+## v0.1.0-beta1
 
-First release, for WoW: Forever.
+First beta, for WoW: Forever.
 
 - Zone-aware tracker with Here, This zone, Pinned, Nearby (beta) and Dungeon sections.
 - Quests are placed by their unfinished objective locations and their turn-in (from
