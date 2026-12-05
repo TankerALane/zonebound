@@ -351,24 +351,37 @@ local function updateHeader(shownCount)
     countText:SetPoint("RIGHT", view == "all" and collapseButton or sortButton, "LEFT", -4, 0)
 end
 
--- How tall the list may get. Zone view: "Max height". All view (with "Fit every quest" on):
--- as tall as the screen allows from the fixed corner, so a full log of collapsed rows fits
--- without scrolling; anything beyond that still scrolls.
-function Tracker.HeightLimit(all)
-    local limit = opt().maxHeight
-    if not (all and opt().allFit) then return limit end
+-- Height. By default the tracker flows: it fits its quests, growing from the fixed corner up
+-- to the screen edge (anything beyond that scrolls). Dragging the corner grip sets a size of
+-- your own (opt().height); the list then scrolls inside it. "Automatic height" goes back.
+local AUTO_FALLBACK = 420
+
+-- Room for the list between the fixed corner and the screen edge.
+function Tracker.HeightLimit()
     local s = frame:GetScale()
     local screen = UIParent:GetHeight() / s
     local top, bottom = frame:GetTop(), frame:GetBottom()
-    if not (top and bottom) then return limit end
+    if not (top and bottom) then return AUTO_FALLBACK end
     local room
     if T.GrowCorner(opt().grow):find("TOP") then
         room = top - 8
     else
         room = screen - bottom - 8
     end
-    room = room - header:GetHeight() - 4
-    return math.max(limit, math.floor(room))
+    return math.max(60, math.floor(room - header:GetHeight() - 4))
+end
+
+-- List height for content of height y.
+function Tracker.ListHeight(y)
+    if ns.char.collapsed.__all then return 0 end
+    local fixed = tonumber(opt().height)
+    if fixed then return math.max(1, fixed - header:GetHeight() - 4) end
+    return math.min(y, Tracker.HeightLimit())
+end
+
+function Tracker.AutoHeight()
+    opt().height = nil
+    Tracker.Refresh()
 end
 
 local function layout()
@@ -434,7 +447,7 @@ local function layout()
         updateHeader(shownCount)
     end
     content:SetHeight(math.max(1, y))
-    local h = math.min(y, Tracker.HeightLimit(all))
+    local h = Tracker.ListHeight(y)
     scroll:SetHeight(math.max(1, h))
     frame:SetHeight(header:GetHeight() + h + 4)
     W.ClampScroll(scroll, content)
@@ -507,14 +520,22 @@ local function applyPosition()
     if p[1] ~= T.GrowCorner(opt().grow) then savePosition() end
 end
 
--- The resize grip sits on the side that moves when the width changes.
+-- The resize grip sits in the corner opposite the fixed one (the corner that moves) and
+-- resizes width and height from there.
 local function placeGrip()
-    local left = T.GrowCorner(opt().grow):find("RIGHT") ~= nil
+    local anchor = T.GrowCorner(opt().grow)
+    local left = anchor:find("RIGHT") ~= nil
+    local top = anchor:find("BOTTOM") ~= nil
+    local corner = (top and "TOP" or "BOTTOM") .. (left and "LEFT" or "RIGHT")
     grip:ClearAllPoints()
-    grip:SetPoint(left and "BOTTOMLEFT" or "BOTTOMRIGHT", 0, 0)
-    grip.side = left and "LEFT" or "RIGHT"
+    grip:SetPoint(corner, 0, 0)
+    grip.side = corner
     for _, tex in ipairs({ grip:GetNormalTexture(), grip:GetHighlightTexture() }) do
-        if left then tex:SetTexCoord(1, 0, 0, 1) else tex:SetTexCoord(0, 1, 0, 1) end
+        local l, r = 0, 1
+        local t, b = 0, 1
+        if left then l, r = 1, 0 end
+        if top then t, b = 1, 0 end
+        tex:SetTexCoord(l, r, t, b)
     end
 end
 
@@ -663,6 +684,7 @@ local function build()
                     opt().locked = not opt().locked
                     Tracker.ApplySettings()
                 end },
+                { text = "Automatic height", disabled = opt().height == nil, func = Tracker.AutoHeight },
                 { text = "Reset this zone's memory", func = function() ns.Model.ResetZone() end },
                 { text = "Settings", func = function() ns.Settings.Open() end },
             })
@@ -715,13 +737,17 @@ local function build()
     grip:SetSize(12, 12)
     grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
     grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
-    grip:SetScript("OnMouseDown", function() frame:StartSizing(grip.side or "RIGHT") end)
+    grip:SetFrameLevel(frame:GetFrameLevel() + 10)
+    grip:SetScript("OnMouseDown", function() frame:StartSizing(grip.side or "BOTTOMLEFT") end)
     grip:SetScript("OnMouseUp", function()
         frame:StopMovingOrSizing()
         opt().width = math.floor(frame:GetWidth() + 0.5)
+        opt().height = math.floor(frame:GetHeight() + 0.5)
         savePosition()
         Tracker.Refresh()
     end)
+    W.Tooltip(grip, { "Resize", "Drag to set the tracker's size; the list scrolls inside it.",
+        "Right-click the header > Automatic height to fit the quests again." })
     placeGrip()
 end
 

@@ -209,14 +209,16 @@ local function trackerPage()
     p:Check("Allow several expanded rows", setting("tracker", "allowMultiExpand"))
     p:Check("\"Open in log\" click expands the row instead", setting("tracker", "expandOnClick"))
     p:Check("Distance hint on rows", setting("tracker", "distanceHint"))
-    p:Check("Fit every quest (grow past Max height, up to the screen edge)", setting("tracker", "allFit"))
     p:Header("Look and size")
     p:Check("Lock position", setting("tracker", "locked"))
     local grows = {}
     for _, g in ipairs(ns.Tracking.GROW) do grows[#grows + 1] = { g, ns.Tracking.GROW_NAMES[g] } end
     p:Dropdown("Grows", grows, setting("tracker", "grow"), 280)
     p:Slider("Width", 180, 500, 10, setting("tracker", "width"))
-    p:Slider("Max height", 120, 900, 10, setting("tracker", "maxHeight"))
+    p:Text("The tracker fits its quests, up to the screen edge. Drag its corner grip to give it a size of "
+        .. "your own; the list then scrolls inside it.")
+    p:Button("Automatic height", function() ns.Tracker.AutoHeight() end,
+        "Go back to fitting the quests after resizing by hand.")
     p:Slider("Scale", 0.6, 1.6, 0.05, function() return ns.db.tracker.scale end, function(v)
         ns.db.tracker.scale = v
         changed("tracker")

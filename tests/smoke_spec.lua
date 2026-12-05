@@ -60,6 +60,12 @@ describe("smoke", function()
         ns.Tracker.ToggleView(); assert.equal("custom", ns.db.tracker.view)
         ns.Tracker.Refresh()
         ns.Tracker.ToggleView(); assert.equal("zone", ns.db.tracker.view)
+        ns.db.tracker.height = 300                          -- size set by dragging: list scrolls inside
+        assert.equal(ns.Tracker.ListHeight(10), ns.Tracker.ListHeight(1000)) -- same however long the list
+        assert.is_true(ns.Tracker.ListHeight(1000) < 300)
+        ns.Tracker.AutoHeight()                             -- back to fitting the quests
+        assert.is_nil(ns.db.tracker.height)
+        assert.equal(120, ns.Tracker.ListHeight(120))
         ns.db.tracker.sort = "level"
         ns.Tracker.ToggleSort(); assert.equal("distance", ns.db.tracker.sort)
         ns.Tracker.ToggleSort(); assert.equal("level", ns.db.tracker.sort)
