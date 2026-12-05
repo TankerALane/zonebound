@@ -121,10 +121,34 @@ function Zones.IsDungeon(areaID)
     return type(areaID) == "number" and (dungeons[areaID] ~= nil or dungeonAlt[areaID] ~= nil)
 end
 
-function Zones.MapForArea(areaID)
+-- Only maps the client actually has. QuestieDB's Forever data points some dungeons at maps
+-- that don't exist here (Gnomeregan 721 -> 226), and opening one errors inside Blizzard's map
+-- code and in map addons (RareScanner).
+local mapExists = {}
+function Zones.MapExists(m)
+    if mapExists[m] == nil then
+        mapExists[m] = ns.QuestAPI.Call("C_Map.GetMapInfo", m) ~= nil
+    end
+    return mapExists[m]
+end
+
+-- A dungeon without a usable map falls back to the zone its entrance is in (QuestieDB
+-- dungeons: { name, alternateIDs, parentZoneID, entrances }), unless `exact` is set: area
+-- coordinates only make sense on the area's own map.
+local function mapFor(areaID, exact, depth)
     local m = areaToMap[areaID]
-    if m and m ~= 0 then return m end
+    if m and m ~= 0 and Zones.MapExists(m) then return m end
+    if exact then return nil end
+    local d = dungeons[areaID]
+    local parent = d and d[3]
+    if type(parent) == "number" and parent ~= areaID and depth < 2 then
+        return mapFor(parent, false, depth + 1)
+    end
     return nil
+end
+
+function Zones.MapForArea(areaID, exact)
+    return mapFor(areaID, exact, 0)
 end
 
 local names = {}
@@ -241,7 +265,7 @@ end
 local worldCache = {}
 -- Area + 0-100 coordinates -> continentID, worldX, worldY (nil when the area has no map).
 function Zones.ToWorld(areaID, x, y)
-    local map = Zones.MapForArea(areaID)
+    local map = Zones.MapForArea(areaID, true)
     if not map or type(CreateVector2D) ~= "function" then return nil end
     local key = map .. ":" .. x .. ":" .. y
     local c = worldCache[key]

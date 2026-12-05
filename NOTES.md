@@ -110,6 +110,10 @@ are written for busted and `tests/busted_shim.lua` runs them locally; CI runs re
 - QuestieDB ok (contract 5, baked); all 30 quests known, 22 with spawn/turn-in locations.
 - Inside Gnomeregan `C_Map.GetBestMapForUnit` is nil and there is no world position; the zone came from
   the instance table (key 721), and 2 quests matched it. All Quests view falls back to level sort there.
+- QuestieDB's Forever `areaIdToUiMapId` maps some dungeons to maps the client lacks (Gnomeregan 721 -> 226;
+  `C_Map.GetMapInfo(226)` is nil). `OpenWorldMap(226)` then errors in Blizzard's MapUtil and in RareScanner.
+  `Zones.MapForArea` now only returns maps that exist, falling back to the dungeon's entrance zone
+  (`dungeons[id][3]`) for opening the map, but never for coordinates.
 - `@project-version@` shows in local builds; the packager replaces it on release.
 
 ## 2. Decisions made without asking

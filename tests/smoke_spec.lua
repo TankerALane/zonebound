@@ -30,6 +30,12 @@ describe("smoke", function()
         assert.are.same({ 101 }, helper.keys(env.watched))
     end)
 
+    it("never opens a map the client doesn't have", function()
+        assert.equal(1429, ns.Zones.MapForArea(721))       -- map 226 missing: entrance zone instead
+        assert.is_nil(ns.Zones.MapForArea(721, true))      -- but not for coordinates
+        assert.is_nil(ns.Zones.ToWorld(721, 50, 50))
+    end)
+
     it("switches zones, remembers, and keeps pinned quests", function()
         ns.Model.TogglePin(103)
         env.setZone(1436) -- Westfall

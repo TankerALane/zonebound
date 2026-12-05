@@ -270,10 +270,11 @@ function wow.new(opts)
                 return {
                     instanceIdToAreaId = {},
                     private = {
-                        areaIdToUiMapId = "return {[12]=1429,[40]=1436,[1519]=1453}",
+                        areaIdToUiMapId = "return {[12]=1429,[40]=1436,[1519]=1453,[721]=226}",
                         uiMapIdToAreaId = "return {[1429]=12,[1436]=40,[1453]=1519}",
                         subZoneToParentZone = "return {}",
-                        dungeons = {},
+                        -- Gnomeregan: QuestieDB points it at map 226, which the client lacks
+                        dungeons = { [721] = { "Gnomeregan", nil, 12, {} } },
                     },
                 }
             end },
