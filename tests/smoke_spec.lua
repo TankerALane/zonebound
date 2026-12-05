@@ -36,6 +36,39 @@ describe("smoke", function()
         assert.is_nil(ns.Zones.ToWorld(721, 50, 50))
     end)
 
+    it("keeps a Custom list the player picks, shown in the tracker and the log", function()
+        assert.is_true(ns.Model.ToggleCustom(102))
+        ns.Clicks.Run("custom", 103, nil, "tracker")
+        local ids = {}
+        for _, e in ipairs(ns.Model.CustomList()) do ids[#ids + 1] = e.questID end
+        table.sort(ids)
+        assert.are.same({ 102, 103 }, ids)
+        ns.Tracker.SetView("zone")
+        ns.Tracker.ToggleView(); assert.equal("all", ns.db.tracker.view)
+        ns.Tracker.ToggleView(); assert.equal("custom", ns.db.tracker.view)
+        ns.Tracker.Refresh()
+        ns.Tracker.ToggleView(); assert.equal("zone", ns.db.tracker.view)
+        ns.db.log.scope = "custom"
+        ns.QuestLog.ShowQuest(102)
+        assert.equal("custom", ns.db.log.scope)
+        ns.QuestLog.ShowQuest(101)                          -- not in Custom: log switches to All
+        assert.equal("all", ns.db.log.scope)
+        assert.is_false(ns.Model.ToggleCustom(102))
+        assert.are.same({ 101 }, helper.keys(ns.Model.tracked))   -- Custom never changes tracking
+        assert.equal(0, #env.errors)
+    end)
+
+    it("every settings control can be read and set", function()
+        local controls = ns.Settings.controls
+        assert.is_true(#controls > 30)
+        for _, c in ipairs(controls) do
+            assert.equal("function", type(c[2]), c[1] .. ": get")
+            assert.equal("function", type(c[3]), c[1] .. ": set")
+            c[3](c[2]())
+        end
+        assert.equal(0, #env.errors)
+    end)
+
     it("switches zones, remembers, and keeps pinned quests", function()
         ns.Model.TogglePin(103)
         env.setZone(1436) -- Westfall

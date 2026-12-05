@@ -12,10 +12,11 @@ ns.Clicks = C
 C.BUTTONS = { "LeftButton", "RightButton", "MiddleButton" }
 C.MODIFIERS = { "", "shift", "ctrl", "alt" }
 
-C.ACTIONS = { "open", "share", "untrack", "track", "abandon", "link", "map", "pin", "hide", "menu", "none" }
+C.ACTIONS = { "open", "share", "untrack", "track", "abandon", "link", "map", "pin", "custom", "hide", "menu", "none" }
 C.ACTION_NAMES = {
     open = "Open in log", share = "Share", untrack = "Untrack", track = "Track", abandon = "Abandon",
-    link = "Link in chat", map = "Show on map", pin = "Pin/Unpin", hide = "Hide row", menu = "Context menu",
+    link = "Link in chat", map = "Show on map", pin = "Pin/Unpin", custom = "Add to/Remove from Custom",
+    hide = "Hide row", menu = "Context menu",
     none = "None",
 }
 C.BUTTON_NAMES = { LeftButton = "Left", RightButton = "Right", MiddleButton = "Middle" }
@@ -49,9 +50,10 @@ local DEFAULTS = {
     ["ctrl-RightButton"] = "share",
     ["alt-RightButton"] = "hide",
     MiddleButton = "abandon",      -- asks for confirmation first
+    ["shift-MiddleButton"] = "custom",
 }
 
-C.REV = 2 -- bump when DEFAULTS gain a binding that saved tables should pick up
+C.REV = 3 -- bump when DEFAULTS gain a binding that saved tables should pick up
 
 function C.Defaults()
     local t = {}
@@ -75,6 +77,8 @@ function C.Ensure(clicks)
             if not C.HasMenu(t) then t.RightButton = "menu" end
             -- rev 2: Middle-click became "abandon". Fill it in where it was still unbound.
             if (clicks.rev or 1) < 2 and t.MiddleButton == "none" then t.MiddleButton = "abandon" end
+            -- rev 3: Shift-Middle became "custom".
+            if (clicks.rev or 1) < 3 and t["shift-MiddleButton"] == "none" then t["shift-MiddleButton"] = "custom" end
         end
     end
     clicks.rev = C.REV
@@ -202,6 +206,9 @@ function C.Run(action, questID, anchor, where)
         C.ShowOnMap(questID)
     elseif action == "pin" then
         ns.Model.TogglePin(questID)
+    elseif action == "custom" then
+        local added = ns.Model.ToggleCustom(questID)
+        ns.Print(string.format("%s %s Custom.", e.title or questID, added and "added to" or "removed from"))
     elseif action == "hide" then
         ns.Model.Hide(questID)
     elseif action == "menu" then

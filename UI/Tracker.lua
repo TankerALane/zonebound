@@ -53,6 +53,7 @@ local function rowTooltip(self)
     if #names > 0 then GameTooltip:AddLine(table.concat(names, ", "), 0.8, 0.8, 0.8, true) end
     if e.xp then GameTooltip:AddLine(e.xp .. " XP", 0.6, 0.8, 1) end
     if ns.char.pinned[e.questID] then GameTooltip:AddLine("Pinned", 0.3, 0.83, 0.71) end
+    if ns.char.custom[e.questID] then GameTooltip:AddLine("In Custom", 0.3, 0.83, 0.71) end
     if opt().bindingTips then
         GameTooltip:AddLine(" ")
         for _, l in ipairs(ns.Clicks.Describe(ns.db.clicks.tracker)) do GameTooltip:AddLine(l, 0.6, 0.8, 1) end
@@ -334,13 +335,13 @@ end
 local function updateHeader(shownCount)
     local zone = ns.Model.zone or {}
     local view = opt().view
-    zoneText:SetText(view == "all" and "All quests" or (zone.name or "?"))
+    zoneText:SetText(view == "all" and "All quests" or view == "custom" and "Custom" or (zone.name or "?"))
     W.SetRole(zoneText, "heading")
     local state = T.LogState(ns.Model.count, ns.Model.max)
     local uc = ns.Styles.USAGE_COLORS[state]
     countText:SetText(string.format("%d  %s%d/%d|r", shownCount, ns.Styles.Hex(uc), ns.Model.count, ns.Model.max))
     countText.state = state
-    viewButton:SetLabel(view == "all" and "Zone" or "All")
+    viewButton:SetLabel(Tracker.VIEW_NAMES[view] or "Zone")
     collapseButton:SetShown(view == "all")
 end
 
@@ -378,6 +379,20 @@ local function layout()
 
     if ns.char.collapsed.__all then
         updateHeader(0)
+    elseif opt().view == "custom" then
+        if opt().sort == "distance" then ns.Model.UpdateDistances() end
+        local list = ns.Model.CustomList()
+        T.Sort(list, opt().sort, opt().completed)
+        for _, e in ipairs(list) do
+            y = y + drawQuest(e, y, width, {})
+        end
+        shownCount = #list
+        if shownCount == 0 then
+            noteText:SetText("Nothing picked yet. Right-click a quest and choose \"Add to Custom\".")
+            noteText:Show()
+            y = y + lineHeight() * 2
+        end
+        updateHeader(shownCount)
     elseif all then
         local havePos = ns.Model.UpdateDistances()
         local list, fallback = T.SortAll(ns.Model.entries, havePos)
@@ -566,8 +581,28 @@ function Tracker.SetView(view)
     ns.Fire("VIEW_CHANGED", view)
 end
 
+-- Views, in the order the header button cycles through them.
+Tracker.VIEWS = { "zone", "all", "custom" }
+Tracker.VIEW_NAMES = { zone = "Zone", all = "All", custom = "Custom" }
+
 function Tracker.ToggleView()
-    Tracker.SetView(opt().view == "all" and "zone" or "all")
+    local cur = opt().view
+    for i, v in ipairs(Tracker.VIEWS) do
+        if v == cur then
+            Tracker.SetView(Tracker.VIEWS[i % #Tracker.VIEWS + 1])
+            return
+        end
+    end
+    Tracker.SetView("zone")
+end
+
+local function viewMenu(anchor)
+    local menu = { { text = "View", isTitle = true } }
+    for _, v in ipairs(Tracker.VIEWS) do
+        menu[#menu + 1] = { text = (v == opt().view and "> " or "  ") .. Tracker.VIEW_NAMES[v],
+            func = function() Tracker.SetView(v) end }
+    end
+    ns.ContextMenu.Open(anchor, menu)
 end
 
 function Tracker.Toggle()
@@ -623,9 +658,13 @@ local function build()
     zoneText = W.Text(header, "header")
     zoneText:SetPoint("LEFT", 4, 0)
     zoneText:SetWordWrap(false)
-    viewButton = W.Button(header, "All", 34, 16, function() Tracker.ToggleView() end)
+    viewButton = W.Button(header, "Zone", 46, 16, function(self, button)
+        if button == "RightButton" then viewMenu(self) else Tracker.ToggleView() end
+    end)
+    viewButton:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     viewButton:SetPoint("RIGHT", -2, 0)
-    W.Tooltip(viewButton, { "Switch view", "Zone quests / All quests (closest first)" })
+    W.Tooltip(viewButton, { "View", "Click: next view (Zone, All, Custom).",
+        "Right-click: pick a view.", "Custom shows the quests you add from a quest's right-click menu." })
     collapseButton = W.Button(header, "-", 16, 16, function() Tracker.CollapseAll() end)
     collapseButton:SetPoint("RIGHT", viewButton, "LEFT", -3, 0)
     W.Tooltip(collapseButton, { "Collapse all" })

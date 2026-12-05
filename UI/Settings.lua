@@ -23,6 +23,7 @@ local function changed(what)
     if ns.Broker then ns.Broker.Apply() end
 end
 SettingsUI.Changed = changed
+SettingsUI.controls = {} -- { label, get, set } of every check, slider and dropdown (tests use it)
 
 ---------------------------------------------------------------------------
 -- Page builder
@@ -71,7 +72,15 @@ function Page:Text(text)
     return t
 end
 
+-- Controls take either a get and a set function, or one binding from setting() in the get
+-- slot (the arguments after it then move up one place). setting() returns a single value
+-- so it can sit anywhere in an argument list: a function returning get, set would be cut
+-- to its first value unless it came last.
+local function isBinding(v) return type(v) == "table" and v.get ~= nil end
+
 function Page:Check(label, get, set, tip, indent)
+    if isBinding(get) then get, set, tip, indent = get.get, get.set, set, tip end
+    table.insert(SettingsUI.controls, { label, get, set })
     local c = W.Check(self.child, label, function(v)
         set(v)
     end)
@@ -83,6 +92,8 @@ function Page:Check(label, get, set, tip, indent)
 end
 
 function Page:Slider(label, min, max, step, get, set, fmt)
+    if isBinding(get) then get, set, fmt = get.get, get.set, set end
+    table.insert(SettingsUI.controls, { label, get, set })
     self.y = self.y + 16
     local s = W.Slider(self.child, label, min, max, step, get, set, fmt)
     s:SetPoint("TOPLEFT", 22, -self.y)
@@ -92,6 +103,8 @@ function Page:Slider(label, min, max, step, get, set, fmt)
 end
 
 function Page:Dropdown(label, options, get, set, width)
+    if isBinding(get) then get, set, width = get.get, get.set, set or width end
+    table.insert(SettingsUI.controls, { label, get, set })
     local t = self.child:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     t:SetPoint("TOPLEFT", 20, -self.y - 4)
     t:SetText(label)
@@ -114,10 +127,13 @@ function Page:Button(text, fn, tip, width)
 end
 
 local function setting(group, key, what)
-    return function() return ns.db[group][key] end, function(v)
-        ns.db[group][key] = v
-        changed(what or group)
-    end
+    return {
+        get = function() return ns.db[group][key] end,
+        set = function(v)
+            ns.db[group][key] = v
+            changed(what or group)
+        end,
+    }
 end
 
 ---------------------------------------------------------------------------
@@ -168,7 +184,8 @@ local SORTS = { { "level", "Level" }, { "levelDesc", "Level (reversed)" }, { "xp
 local function trackerPage()
     local p = newPage("Tracker")
     p:Check("Show the tracker", setting("tracker", "shown"))
-    p:Dropdown("Default view", { { "zone", "Zone quests" }, { "all", "All quests" } }, setting("tracker", "defaultView"))
+    p:Dropdown("Default view", { { "zone", "Zone quests" }, { "all", "All quests" }, { "custom", "Custom" } },
+        setting("tracker", "defaultView"))
     p:Header("Sections")
     for _, s in ipairs({ { "here", "Here" }, { "zone", "This zone" }, { "nearby", "Nearby" }, { "pinned", "Pinned" },
         { "dungeon", "Dungeon" } }) do
@@ -195,8 +212,7 @@ local function trackerPage()
     p:Check("Lock position", setting("tracker", "locked"))
     local grows = {}
     for _, g in ipairs(ns.Tracking.GROW) do grows[#grows + 1] = { g, ns.Tracking.GROW_NAMES[g] } end
-    local getGrow, setGrow = setting("tracker", "grow")
-    p:Dropdown("Grows", grows, getGrow, setGrow, 280)
+    p:Dropdown("Grows", grows, setting("tracker", "grow"), 280)
     p:Slider("Width", 180, 500, 10, setting("tracker", "width"))
     p:Slider("Max height", 120, 900, 10, setting("tracker", "maxHeight"))
     p:Slider("Scale", 0.6, 1.6, 0.05, function() return ns.db.tracker.scale end, function(v)
@@ -217,9 +233,12 @@ end
 
 local function logPage()
     local p = newPage("Quest log")
-    p:Dropdown("Opens on", { { "zone", "Current zone" }, { "all", "All quests" } }, setting("log", "scope"))
+    p:Dropdown("Opens on", { { "zone", "Current zone" }, { "all", "All quests" }, { "custom", "Custom" } },
+        setting("log", "scope"))
     p:Check("Click-binding tips on rows", setting("log", "bindingTips"))
     p:Check("Show XP in the quest list", setting("log", "showXP"))
+    p:Check("Level and XP in the world map's quest log", setting("log", "mapLog"),
+        "Adds them to Blizzard's quest list beside the map. Takes effect the next time the map's list updates.")
     p:Button("Reset window size and position", function() ns.QuestLog.ResetPlacement() end,
         "The quest log window can be resized from its bottom-right corner.")
     p:Text("The quest log key (L) opens Zonebound's log while \"Replace quest log\" is on (General). The \"Blizzard log\" "

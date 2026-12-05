@@ -20,12 +20,16 @@ pins stay with Questie or the built-in map: Zonebound is just a better log.
   grow from any corner instead.
 - **All Quests view**: every quest in your log as one collapsed line each, closest first.
   Expand any row to see its objectives, zones and item button.
+- **Custom view**: your own hand-picked list. Add or remove a quest from its right-click
+  menu (or Shift-Middle-click); the tracker's view button cycles Zone, All and Custom, and
+  the quest log has a Custom tab. Custom only changes what's shown, not what's tracked.
 - **Zone memory**: the first time you enter a zone, its quests are tracked. Untrack one
   and it stays untracked next time you come back; quests you picked up elsewhere are added.
   Pin a quest to keep it tracked everywhere.
 - **Quest log window** (replaces L): your zone's quests or all quests, search, full text,
   objectives, rewards, and which zones the quest belongs to and why. Share, Abandon,
   Track, Pin and Show on map buttons, plus a button back to Blizzard's log.
+- **World map quest log**: Blizzard's quest list beside the map shows the level and XP too.
 - **Click bindings** for every mouse button and modifier, set separately for the tracker
   and the log.
 - **Native, Plain and Parchment** looks, minimap button and Data Broker launcher.
@@ -49,6 +53,7 @@ turn on Questie's "Hide icons of untracked quests".
 | `/zb log` | quest log window |
 | `/zb tracker` | show or hide the tracker |
 | `/zb all` | switch the tracker between zone quests and all quests |
+| `/zb custom` | show your Custom quests in the tracker |
 | `/zb reset` | reset this zone's memory |
 | `/zb resetall` | reset every zone's memory |
 
@@ -68,6 +73,7 @@ AddOns > Zonebound.
 | Ctrl-Right | Share |
 | Alt-Right | Hide row |
 | Middle | Abandon (asks first) |
+| Shift-Middle | Add to/Remove from Custom |
 
 ## Minimap / Data Broker
 

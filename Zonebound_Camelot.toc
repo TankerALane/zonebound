@@ -40,6 +40,7 @@ UI\Widgets.lua
 UI\ContextMenu.lua
 UI\Tracker.lua
 UI\QuestLog.lua
+UI\MapLog.lua
 UI\Settings.lua
 Core\Broker.lua
 Core\Slash.lua

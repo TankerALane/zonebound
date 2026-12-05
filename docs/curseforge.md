@@ -34,7 +34,7 @@ pins stay with Questie or the built-in map: Zonebound is just a better log.
 ## Default clicks
 
 Left: open in log. Shift-Left: link. Ctrl-Left: show on map. Alt-Left: pin.
-Right: menu. Shift-Right: untrack. Ctrl-Right: share. Alt-Right: hide row. Middle: abandon (asks first).
+Right: menu. Shift-Right: untrack. Ctrl-Right: share. Alt-Right: hide row. Middle: abandon (asks first). Shift-Middle: add to/remove from Custom.
 
 ---
 

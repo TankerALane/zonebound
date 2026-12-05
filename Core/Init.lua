@@ -111,6 +111,7 @@ ns.PROFILE_DEFAULTS = {
         scope = "zone",            -- "zone" | "all"
         bindingTips = true,
         showXP = true,             -- XP at the right of each quest in the list
+        mapLog = true,             -- level, XP and pin mark in the world map's quest log
     },
     clicks = {},                   -- filled by Clicks.Defaults() for "tracker" and "log"
     style = {
@@ -124,6 +125,7 @@ ns.PROFILE_DEFAULTS = {
 ns.CHAR_DEFAULTS = {
     zones = {},              -- [zoneKey] = { tracked = {qid=true}, seen = {qid=true}, at = time }
     pinned = {},             -- [qid] = true
+    custom = {},             -- Custom view: [qid] = true for quests the player picked
     expanded = {},           -- All Quests view: [qid] = true when expanded
     collapsed = {},          -- tracker sections: [sectionKey] = true when collapsed
     known = {},              -- quest IDs seen in this character's log (new quests arrive collapsed)
@@ -266,7 +268,7 @@ if type(CreateFrame) == "function" then
 
         -- Start order matters: data first, then behaviour, then UI.
         for _, name in ipairs({ "QuestAPI", "Zones", "QuestieData", "Clicks", "Model", "Takeover", "W",
-            "Tracker", "QuestLog", "Settings", "Broker", "Slash" }) do
+            "Tracker", "QuestLog", "MapLog", "Settings", "Broker", "Slash" }) do
             local m = ns[name]
             if m and m.Start then
                 local ok, err = pcall(m.Start)

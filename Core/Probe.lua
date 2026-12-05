@@ -47,6 +47,9 @@ local function report()
     line("world position:", here and string.format("continent %s (%.0f, %.0f)", tostring(here.continent), here.x, here.y)
         or "unavailable")
     line("frames:", table.concat(ns.Takeover.FrameNames(), ", "))
+    local ms = ns.MapLog and ns.MapLog.stats or {}
+    line("map quest log:", string.format("hooked %s, rows %s, decorated %s", tostring(ms.hooked), tostring(ms.rows),
+        tostring(ms.decorated)))
     line("quest log key:", table.concat({ GetBindingKey("TOGGLEQUESTLOG") }, ", "))
     local known, located, inZone = 0, 0, 0
     for _, e in ipairs(ns.Model.entries) do

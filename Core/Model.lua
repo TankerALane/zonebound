@@ -170,6 +170,7 @@ local function refresh()
         if not Model.log[q] then ns.char.pinned[q] = nil end
     end
     ns.Tracking.PruneExpanded(ns.char.expanded, Model.log)
+    ns.Tracking.PruneExpanded(ns.char.custom, Model.log)
 
     local zone = ns.Zones.Current()
     local oldKey = ns.char.currentZone
@@ -252,6 +253,26 @@ function Model.SetTracked(q, on)
     persistTracked()
     ns.OutOfCombat("watches", applyWatches)
     ns.Fire("MODEL_UPDATED")
+end
+
+-- Custom view: quests the player picked. Display only; it doesn't change what's watched.
+function Model.IsCustom(q)
+    return ns.char.custom[q] == true
+end
+
+function Model.ToggleCustom(q)
+    if not Model.log[q] then return end
+    ns.char.custom[q] = not ns.char.custom[q] or nil
+    ns.Fire("MODEL_UPDATED")
+    return ns.char.custom[q] == true
+end
+
+function Model.CustomList()
+    local out = {}
+    for _, e in ipairs(Model.entries) do
+        if ns.char.custom[e.questID] then out[#out + 1] = e end
+    end
+    return out
 end
 
 function Model.TogglePin(q)

@@ -10,7 +10,7 @@ ns.QuestLog = Log
 
 local W = ns.W
 local frame, listScroll, listChild, detailScroll, detailChild
-local scopeZone, scopeAll, search, countText, titleText
+local scopeZone, scopeAll, scopeCustom, search, countText, titleText
 local buttons = {}
 local listRows, usedList = {}, 0
 local detail = {}
@@ -99,6 +99,8 @@ local function drawList()
         for _, s in ipairs(secs) do
             groups[#groups + 1] = { title = SECTION_TITLES[s.key] or s.key, items = s.items }
         end
+    elseif opt().scope == "custom" then
+        groups[1] = { title = "Custom", items = ns.Model.CustomList() }
     else
         local byHeader, order = {}, {}
         for _, e in ipairs(ns.Model.entries) do
@@ -304,6 +306,7 @@ local function updateHeader()
     titleText:SetText("Zonebound" .. (ns.Model.zone and ("  |cffffffff" .. (ns.Model.zone.name or "") .. "|r") or ""))
     scopeZone:SetAlpha(opt().scope == "zone" and 1 or 0.55)
     scopeAll:SetAlpha(opt().scope == "all" and 1 or 0.55)
+    scopeCustom:SetAlpha(opt().scope == "custom" and 1 or 0.55)
 end
 
 function Log.Refresh()
@@ -321,6 +324,7 @@ function Log.ApplySettings()
     for _, b in pairs(buttons) do b:Restyle() end
     scopeZone:Restyle()
     scopeAll:Restyle()
+    scopeCustom:Restyle()
     Log.blizzButton:Restyle()
     Log.Refresh()
 end
@@ -413,6 +417,12 @@ local function build()
         Log.Refresh()
     end)
     scopeAll:SetPoint("LEFT", scopeZone, "RIGHT", 4, 0)
+    scopeCustom = W.Button(frame, "Custom", 70, 20, function()
+        opt().scope = "custom"
+        Log.Refresh()
+    end)
+    scopeCustom:SetPoint("LEFT", scopeAll, "RIGHT", 4, 0)
+    W.Tooltip(scopeCustom, { "Custom", "The quests you picked. Add one from its right-click menu." })
 
     local ok, box = pcall(CreateFrame, "EditBox", nil, frame, "SearchBoxTemplate")
     search = ok and box or CreateFrame("EditBox", nil, frame, "InputBoxTemplate")
@@ -511,6 +521,7 @@ function Log.ShowQuest(questID)
         and not ns.char.pinned[questID] then
         opt().scope = "all"
     end
+    if e and opt().scope == "custom" and not ns.Model.IsCustom(questID) then opt().scope = "all" end
     frame:Show()
     Log.Refresh()
 end

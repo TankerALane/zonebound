@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- New Custom view: pick the quests you want from a quest's right-click menu (or Shift-Middle-click). The
+  tracker's view button cycles Zone, All and Custom (right-click it to choose), and the quest log has a Custom tab.
+  `/zb custom` switches to it.
+- The world map's quest log shows each quest's level and XP (setting: Quest log).
+- Fixed: several settings could not be changed (Replace tracker, Replace quest log, Mode, the Zone rules
+  checkboxes and Faded opacity) and raised a Lua error when clicked.
+
 ## v0.1.1
 
 - Quest log: the window can be resized from its bottom-right corner; size and position are remembered

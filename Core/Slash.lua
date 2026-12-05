@@ -11,6 +11,7 @@ local HELP = {
     "/zb log - quest log window",
     "/zb tracker - show/hide the tracker",
     "/zb all - switch the tracker between zone quests and all quests",
+    "/zb custom - show your Custom quests in the tracker",
     "/zb reset - reset this zone's memory",
     "/zb resetall - reset every zone's memory",
 }
@@ -26,7 +27,9 @@ local function run(msg)
     elseif cmd == "tracker" then
         ns.Tracker.Toggle()
     elseif cmd == "all" then
-        ns.Tracker.ToggleView()
+        ns.Tracker.SetView(ns.db.tracker.view == "all" and "zone" or "all")
+    elseif cmd == "custom" then
+        ns.Tracker.SetView("custom")
     elseif cmd == "zone" then
         ns.Tracker.SetView("zone")
     elseif cmd == "reset" then
