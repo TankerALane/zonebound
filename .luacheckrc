@@ -21,7 +21,7 @@ globals = {
 read_globals = {
     "_G", "C_AddOns", "C_Map", "C_QuestLog", "C_Timer", "ChatEdit_InsertLink", "ChatFrame_OpenChat",
     "ClearOverrideBindings", "CreateFrame", "CreateVector2D", "DEFAULT_CHAT_FRAME", "Enum", "GameFontDisable",
-    "GameFontHighlight", "GameFontHighlightSmall", "GameFontNormal", "GameTooltip", "GetBindingKey",
+    "GameFontHighlight", "GameFontHighlightSmall", "GameFontNormal", "ChatFontNormal", "GameTooltip", "GetBindingKey",
     "GetCursorPosition", "GetMoney", "GetRealmName", "GetServerTime", "GetTime", "HideUIPanel",
     "InCombatLockdown", "IsAltKeyDown", "IsControlKeyDown", "IsShiftKeyDown", "LibStub", "NO", "OpenWorldMap",
     "PlaySound", "RegisterStateDriver", "ReloadUI", "SOUNDKIT", "Settings", "SetOverrideBindingClick",

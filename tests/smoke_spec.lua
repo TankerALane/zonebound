@@ -58,6 +58,8 @@ describe("smoke", function()
         ns.QuestLog.ShowQuest(103)
         ns.QuestLog.Refresh()
         ns.Probe.Run()
+        assert.is_true(#ns.global.lastProbe.lines > 10)
+        ns.Probe.Show("copy test") -- unprotected: window errors fail the test
         for _, cmd in ipairs({ "", "log", "tracker", "all", "zone", "reset", "resetall", "help", "refresh" }) do
             env.G.SlashCmdList.ZONEBOUND(cmd)
         end

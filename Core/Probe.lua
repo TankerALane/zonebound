@@ -1,19 +1,22 @@
 -- Core/Probe.lua
--- /zb probe: prints what Zonebound detected on this client, for Austin to paste back.
+-- /zb probe: reports what Zonebound detected on this client. The report is printed to chat,
+-- shown in a window with the text selected for Ctrl+C, and saved in ZoneboundDB.lastProbe
+-- (written to SavedVariables\Zonebound.lua on /reload or logout).
 
 local _, ns = ...
 
 local Probe = {}
 ns.Probe = Probe
 
-local function line(label, value)
-    print("|cff4cd3b6" .. label .. "|r " .. tostring(value))
-end
+local window
 
-function Probe.Run()
+local function report()
+    local out = {}
+    local function line(label, value) out[#out + 1] = { label, tostring(value) } end
+
     local Q = ns.QuestAPI
-    ns.Print("probe " .. tostring(ns.VERSION))
     local _, build, _, toc = Q.Call("GetBuildInfo")
+    line("Zonebound:", tostring(ns.VERSION))
     line("client:", string.format("build %s, interface %s, WOW_PROJECT_ID %s", tostring(build), tostring(toc),
         tostring(_G.WOW_PROJECT_ID)))
     line("quest API family:", Q.Family())
@@ -53,4 +56,72 @@ function Probe.Run()
     end
     line("quests:", string.format("%d known to QuestieDB, %d with locations, %d belong here, %d tracked",
         known, located, inZone, ns.util.Count(ns.Model.tracked)))
+    return out
+end
+
+local function buildWindow()
+    local f = CreateFrame("Frame", "ZoneboundProbeWindow", UIParent)
+    f:SetSize(620, 380)
+    f:SetPoint("CENTER")
+    f:SetFrameStrata("DIALOG")
+    f:SetMovable(true)
+    f:EnableMouse(true)
+    f:RegisterForDrag("LeftButton")
+    f:SetScript("OnDragStart", f.StartMoving)
+    f:SetScript("OnDragStop", f.StopMovingOrSizing)
+    f:SetClampedToScreen(true)
+    ns.W.Backdrop(f, "window")
+    tinsert(UISpecialFrames, "ZoneboundProbeWindow")
+
+    local title = ns.W.Text(f, "header")
+    title:SetPoint("TOPLEFT", 10, -8)
+    title:SetText("Zonebound probe: press Ctrl+C to copy, then paste it back")
+
+    local close = ns.W.Button(f, "Close", 60, 20, function() f:Hide() end)
+    close:SetPoint("TOPRIGHT", -8, -6)
+
+    local scroll = CreateFrame("ScrollFrame", nil, f, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", 10, -32)
+    scroll:SetPoint("BOTTOMRIGHT", -30, 10)
+
+    local box = CreateFrame("EditBox", nil, scroll)
+    box:SetMultiLine(true)
+    box:SetAutoFocus(false)
+    box:SetFontObject(ChatFontNormal)
+    box:SetWidth(570)
+    box:SetScript("OnEscapePressed", function() f:Hide() end)
+    -- Read-only: typing puts the report back and selects it again.
+    box:SetScript("OnTextChanged", function(self, userInput)
+        if userInput and f.text then
+            self:SetText(f.text)
+            self:HighlightText()
+        end
+    end)
+    box:SetScript("OnMouseUp", function(self) self:HighlightText() end)
+    scroll:SetScrollChild(box)
+    f.box = box
+    return f
+end
+
+function Probe.Show(text)
+    window = window or buildWindow()
+    window.text = text
+    window:Show()
+    window.box:SetText(text)
+    window.box:SetFocus()
+    window.box:HighlightText()
+end
+
+function Probe.Run()
+    local lines = report()
+    local plain = {}
+    for _, l in ipairs(lines) do
+        print("|cff4cd3b6" .. l[1] .. "|r " .. l[2])
+        plain[#plain + 1] = l[1] .. " " .. l[2]
+    end
+    local text = table.concat(plain, "\n")
+    ns.global.lastProbe = { at = date("%Y-%m-%d %H:%M:%S"), lines = plain }
+    ns.Print("Probe report: copy it from the window. It's also saved to SavedVariables\\Zonebound.lua on /reload.")
+    local ok, err = pcall(Probe.Show, text)
+    if not ok then ns.Debug("probe window", err) end
 end
