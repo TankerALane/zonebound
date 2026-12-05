@@ -101,6 +101,17 @@ LuaJIT 2.1 and luacheck 1.2 (through `~/.luarocks/bin/luacheck.bat` with Tradebo
 `lfs` shim). busted can't be installed here (luasystem needs a C compiler), so the specs
 are written for busted and `tests/busted_shim.lua` runs them locally; CI runs real busted.
 
+### First in-game probe (2026-12-04, build 71309, interface 16001, WOW_PROJECT_ID 18)
+
+- `C_QuestLog` family; 31/37 probed functions. The 6 missing are all old-style fallbacks that have a
+  `C_QuestLog` or other replacement that is present: `C_QuestLog.GetQuestLink` (global `GetQuestLink`
+  is used), `GetQuestLogTitle`, globals `SetAbandonQuest`/`AbandonQuest`/`IsQuestWatched`/`AddQuestWatch`.
+- 30 quests listed with 4 collapsed headers: `C_QuestLog.GetInfo` lists quests under collapsed headers.
+- QuestieDB ok (contract 5, baked); all 30 quests known, 22 with spawn/turn-in locations.
+- Inside Gnomeregan `C_Map.GetBestMapForUnit` is nil and there is no world position; the zone came from
+  the instance table (key 721), and 2 quests matched it. All Quests view falls back to level sort there.
+- `@project-version@` shows in local builds; the packager replaces it on release.
+
 ## 2. Decisions made without asking
 
 | # | Decision | Why |
