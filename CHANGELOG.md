@@ -5,6 +5,8 @@
 - Quest log: an "Abandon all" link on each zone header of the All quests tab. It asks about each quest in
   that zone in turn (Yes, Skip or Stop; Escape stops too), so you can clear out an area you're done with.
   Setting: Quest log > "Abandon all" on zone headers.
+- The tracker and the quest log now sort closest first by default. Profiles still on the old default (level)
+  switch once; the header's sort button switches back to lowest level first.
 
 ## v0.2.2
 

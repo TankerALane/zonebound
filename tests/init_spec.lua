@@ -21,5 +21,14 @@ describe("Init", function()
         assert.equal("native", p.style.theme)
         local q = ns.EnsureProfile(db, "B-R")
         assert.equal("track", q.general.mode)
+        assert.equal("distance", q.tracker.sort)            -- closest first by default
+    end)
+
+    it("moves the old level-sort default to closest first, once", function()
+        local db = ns.Migrate({ profiles = { A = { tracker = { sort = "level" } }, B = { tracker = { sort = "xp" } } } })
+        assert.equal("distance", ns.EnsureProfile(db, "A").tracker.sort)
+        assert.equal("xp", ns.EnsureProfile(db, "B").tracker.sort)  -- a real choice is kept
+        db.profiles.A.tracker.sort = "level"                         -- picked again afterwards: stays
+        assert.equal("level", ns.EnsureProfile(db, "A").tracker.sort)
     end)
 end)

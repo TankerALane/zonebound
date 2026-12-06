@@ -27,7 +27,7 @@ Works on **WoW: Forever**. **Questie** (or QuestieDB) is recommended: Zonebound 
 - **Three views**: **Zone** (this zone's quests), **All** (every quest, closest first) and **Custom** (the quests you pick from a quest's right-click menu).
 - **Sections** in the Zone view: **Here** (progress or hand in right now), **This zone**, **Pinned**, **Nearby** (beta) and **Dungeon** (inside an instance, only its quests).
 - **Level, difficulty colour, objectives with counts**, a "Ready to turn in" glow, quest item buttons that work in combat, and the XP each quest gives.
-- **Sort** by level, closest first, XP, progress or name; the header button switches between lowest level and closest first in one click.
+- **Closest first by default**, or sort by level, XP, progress or name; the header button switches between closest first and lowest level in one click.
 - **Fits its quests by default**, up to the screen edge. Drag its corner to give it any size, and choose which corner it grows from.
 - **Pin** a quest to keep it tracked everywhere.
 

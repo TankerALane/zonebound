@@ -87,7 +87,7 @@ ns.PROFILE_DEFAULTS = {
         view = "zone",             -- "zone" | "all"
         defaultView = "zone",
         sections = { here = true, zone = true, nearby = true, pinned = true, dungeon = true },
-        sort = "level",            -- level | levelDesc | xp | distance | progress | name
+        sort = "distance",         -- level | levelDesc | xp | distance | progress | name
         completed = "top",         -- top | bottom | none
         locked = false,
         width = 260,
@@ -154,6 +154,11 @@ function ns.EnsureProfile(db, key)
         db.profiles[key] = p
     end
     util.Fill(p, ns.PROFILE_DEFAULTS)
+    -- v0.2.3: the default sort became closest first. Move profiles still on the old default once.
+    if not p.sortRev then
+        if p.tracker.sort == "level" then p.tracker.sort = "distance" end
+        p.sortRev = 1
+    end
     return p
 end
 
