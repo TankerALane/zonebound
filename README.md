@@ -28,7 +28,8 @@ pins stay with Questie or the built-in map: Zonebound is just a better log.
   Pin a quest to keep it tracked everywhere.
 - **Quest log window** (replaces L): your zone's quests or all quests, search, full text,
   objectives, rewards, and which zones the quest belongs to and why. Share, Abandon,
-  Track, Pin and Show on map buttons, plus a button back to Blizzard's log.
+  Track, Pin and Show on map buttons, plus a button back to Blizzard's log. "Abandon all"
+  on a zone header (All quests tab) clears that zone's quests, confirming each one.
 - **World map quest log**: Blizzard's quest list beside the map shows the level and XP too.
 - **Click bindings** for every mouse button and modifier, set separately for the tracker
   and the log.

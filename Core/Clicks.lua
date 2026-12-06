@@ -224,11 +224,56 @@ function C.Click(where, questID, button, anchor)
     return action
 end
 
+-- Abandon a list of quests one at a time: each gets its own Yes / Skip / Stop popup.
+-- Escape (or another popup taking the slot) stops the rest.
+local queue, advance
+
+local function nextAbandon()
+    while queue and #queue > 0 do
+        local questID = table.remove(queue, 1)
+        local e = ns.Model.byID[questID]
+        if e then
+            local more = #queue > 0 and string.format("\n(%d more after this)", #queue) or ""
+            StaticPopup_Show("ZONEBOUND_ABANDON_QUEUE", e.title or tostring(questID), more, questID)
+            return
+        end
+    end
+    queue = nil
+end
+
+function C.AbandonAll(questIDs)
+    queue = {}
+    for _, id in ipairs(questIDs) do
+        if ns.Model.byID[id] then queue[#queue + 1] = id end
+    end
+    advance = false
+    nextAbandon()
+end
+
+function C.AbandonQueue() return queue end
+
 function C.Start()
     StaticPopupDialogs["ZONEBOUND_ABANDON"] = {
         text = "Abandon \"%s\"?",
         button1 = YES or "Yes", button2 = NO or "No",
         OnAccept = function(_, questID) ns.QuestAPI.Abandon(questID) end,
+        timeout = 0, whileDead = true, hideOnEscape = true, showAlert = true, preferredIndex = 3,
+    }
+    StaticPopupDialogs["ZONEBOUND_ABANDON_QUEUE"] = {
+        text = "Abandon \"%s\"?%s",
+        button1 = YES or "Yes", button2 = "Skip", button3 = "Stop",
+        OnAccept = function(_, questID) ns.QuestAPI.Abandon(questID); advance = true end,
+        OnCancel = function(_, _, reason) if reason == "clicked" then advance = true end end,
+        OnAlt = function() queue = nil end,
+        OnHide = function()
+            if advance and queue then
+                advance = false
+                C_Timer.After(0, nextAbandon)       -- after this popup has fully closed
+            else
+                advance, queue = false, nil
+            end
+        end,
+        noCancelOnEscape = true,
         timeout = 0, whileDead = true, hideOnEscape = true, showAlert = true, preferredIndex = 3,
     }
 end

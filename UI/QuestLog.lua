@@ -44,6 +44,34 @@ local function listRow()
         r.text:SetPoint("LEFT", 4, 0)
         r.text:SetPoint("RIGHT", r.xp, "LEFT", -4, 0)
         r.text:SetWordWrap(false)
+        -- Zone headers (All quests tab): abandon every quest under it, confirming each.
+        local ab = CreateFrame("Button", nil, r)
+        ab:SetHeight(16)
+        ab.label = W.Text(ab, "small")
+        ab.label:SetPoint("RIGHT")
+        ab.label:SetText("Abandon all")
+        ab.label:SetTextColor(0.85, 0.35, 0.3)
+        ab:SetWidth(ab.label:GetStringWidth() + 4)
+        ab:SetPoint("RIGHT", -4, 0)
+        ab:SetScript("OnClick", function(self)
+            local ids = self:GetParent().groupIDs
+            if ids and #ids > 0 then ns.Clicks.AbandonAll(ids) end
+        end)
+        ab:SetScript("OnEnter", function(self)
+            self.label:SetTextColor(1, 0.45, 0.4)
+            local p = self:GetParent()
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText("Abandon all", 1, 0.82, 0)
+            GameTooltip:AddLine(string.format("Abandon the %d quests in %s. You confirm each one: Yes, Skip or Stop.",
+                p.groupIDs and #p.groupIDs or 0, p.header or "this zone"), 1, 1, 1, true)
+            GameTooltip:Show()
+        end)
+        ab:SetScript("OnLeave", function(self)
+            self.label:SetTextColor(0.85, 0.35, 0.3)
+            GameTooltip:Hide()
+        end)
+        ab:Hide()
+        r.abandonAll = ab
         r:SetScript("OnClick", function(self, button)
             if self.questID then
                 ns.Clicks.Click("log", self.questID, button, self)
@@ -83,7 +111,8 @@ end
 local function drawList()
     for i = 1, #listRows do
         listRows[i]:Hide()
-        listRows[i].questID, listRows[i].header = nil, nil
+        listRows[i].questID, listRows[i].header, listRows[i].groupIDs = nil, nil, nil
+        listRows[i].abandonAll:Hide()
     end
     usedList = 0
     local q = search:GetText()
@@ -126,6 +155,7 @@ local function drawList()
         local visible = {}
         for _, e in ipairs(g.items) do if matches(e, q) then visible[#visible + 1] = e end end
         if #visible > 0 then
+            ns.Tracking.Sort(visible, ns.db.tracker.sort, ns.db.tracker.completed)
             local collapsed = ns.char.collapsed["log:" .. g.title] and not q
             local h = listRow()
             h.header = g.title
@@ -134,12 +164,16 @@ local function drawList()
             h.text:SetFontObject(W.Font("header"))
             h.text:SetText((collapsed and "+ " or "- ") .. g.title)
             h.xp:SetText("")
+            if opt().scope == "all" and opt().abandonAll then
+                h.groupIDs = {}
+                for _, e in ipairs(visible) do h.groupIDs[#h.groupIDs + 1] = e.questID end
+                h.abandonAll:Show()
+            end
             W.SetRole(h.text, "section")
             h.sel:SetColorTexture(0, 0, 0, 0)
             h.hl:SetColorTexture(a[1], a[2], a[3], 0.1)
             y = y + 20
             if not collapsed then
-                ns.Tracking.Sort(visible, ns.db.tracker.sort, ns.db.tracker.completed)
                 for _, e in ipairs(visible) do
                     local r = listRow()
                     r.questID = e.questID

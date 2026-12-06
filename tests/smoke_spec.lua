@@ -89,6 +89,28 @@ describe("smoke", function()
         assert.equal(0, #env.errors)
     end)
 
+    it("abandons a zone's quests one at a time, each confirmed", function()
+        local d = env.G.StaticPopupDialogs.ZONEBOUND_ABANDON_QUEUE
+        ns.Clicks.AbandonAll({ 101, 999, 102, 103 })          -- 999: no longer in the log, skipped
+        assert.equal(101, env.G.lastPopup.data)
+        assert.truthy(env.G.lastPopup.t2:find("2 more", 1, true))
+        d.OnAccept(nil, 101); d.OnHide(); env.runTimers()      -- Yes
+        assert.equal(102, env.G.lastPopup.data)
+        d.OnCancel(nil, 102, "clicked"); d.OnHide(); env.runTimers()  -- Skip
+        assert.equal(103, env.G.lastPopup.data)
+        assert.equal("", env.G.lastPopup.t2)
+        d.OnHide()                                             -- Escape: stops
+        assert.is_nil(ns.Clicks.AbandonQueue())
+        ns.Clicks.AbandonAll({ 101, 102 })
+        d.OnAlt(); d.OnHide(); env.runTimers()                 -- Stop
+        assert.is_nil(ns.Clicks.AbandonQueue())
+        assert.equal(101, env.G.lastPopup.data)
+        ns.db.log.scope = "all"
+        ns.QuestLog.ShowQuest(101)
+        ns.QuestLog.Refresh()
+        assert.equal(0, #env.errors)
+    end)
+
     it("every settings control can be read and set", function()
         local controls = ns.Settings.controls
         assert.is_true(#controls > 30)

@@ -38,6 +38,7 @@ Press **L** for Zonebound's quest log (Blizzard's is one button away).
 - **Full quest text, objectives and rewards**, plus which zones the quest belongs to and why.
 - **A map of where to go** under each quest: the zone, fully revealed, with red dots on the unfinished objectives, or the turn-in once it's complete, and you on it.
 - **Share, Abandon, Track, Pin and Show on map** buttons.
+- **Abandon all** on a zone's header clears out an area you're done with, asking about each quest in turn.
 - **XP on every quest** in the list. The window can be resized and remembers where you put it.
 
 The world map's own quest list also gets each quest's level and XP.

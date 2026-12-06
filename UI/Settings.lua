@@ -254,6 +254,8 @@ local function logPage()
         setting("log", "scope"))
     p:Dropdown("Click actions in row tooltips", CLICK_TIPS, clickTips("log"), 220)
     p:Check("Show XP in the quest list", setting("log", "showXP"))
+    p:Check("\"Abandon all\" on zone headers", setting("log", "abandonAll"),
+        "On the All quests tab. Each quest still asks first: Yes, Skip or Stop.")
     p:Check("Map under the quest details", setting("log", "showMap"),
         "The quest's zone with its unfinished objective spots, or the turn-in once it's complete.")
     p:Dropdown("Map shows", { { "revealed", "The whole map" }, { "explored", "Only areas you've explored" } },

@@ -327,7 +327,7 @@ function wow.new(opts)
         OpenToCategory = function() end,
     }
     G.StaticPopupDialogs, G.UISpecialFrames, G.SlashCmdList = {}, {}, {}
-    G.StaticPopup_Show = function() end
+    G.StaticPopup_Show = function(which, t1, t2, data) G.lastPopup = { which = which, t1 = t1, t2 = t2, data = data } end
     G.GetBindingKey = function() return "L" end
     for _, name in ipairs({ "SetOverrideBindingClick", "ClearOverrideBindings", "RegisterStateDriver",
         "UnregisterStateDriver", "ReloadUI", "OpenWorldMap", "ToggleQuestLog", "ChatFrame_OpenChat", "HideUIPanel",

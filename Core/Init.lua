@@ -111,6 +111,7 @@ ns.PROFILE_DEFAULTS = {
         scope = "zone",            -- "zone" | "all"
         bindingTips = true,
         showXP = true,             -- XP at the right of each quest in the list
+        abandonAll = true,         -- "Abandon all" on the zone headers of the All quests tab
         showMap = true,            -- map of the quest's spots under its details
         mapReveal = "revealed",    -- "revealed" (whole map) | "explored" (as this character explored it)
         mapLog = true,             -- level, XP and pin mark in the world map's quest log
