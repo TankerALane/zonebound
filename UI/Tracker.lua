@@ -239,12 +239,15 @@ local function drawQuest(e, y, width, opts)
     local hasItem = (not opts.all or opts.expanded) and attachItem(r, e, y)
     local rightPad = hasItem and (ITEM_SIZE + 6) or PAD
 
-    -- Right text: distance hint (All view) or XP.
-    local right = ""
+    -- Right text: distance hint (All view), or how far a ready quest's turn-in is and XP.
+    local right
     if opts.all and opt().distanceHint then
         right = opts.hint or ""
-    elseif opt().showXP and e.xp then
-        right = e.xp .. " xp"
+    else
+        local parts = {}
+        if e.complete == 1 and opt().readyDistance and e.distance then parts[1] = T.DistanceText(e.distance) end
+        if opt().showXP and e.xp then parts[#parts + 1] = e.xp .. " xp" end
+        right = table.concat(parts, "  ")
     end
     if ns.char.pinned[e.questID] then right = (right ~= "" and right .. " " or "") .. "|cff4cd3b6*|r" end
     r.right:SetText(right)
@@ -397,7 +400,7 @@ local function layout()
     if ns.char.collapsed.__all then
         updateHeader(0)
     elseif opt().view == "custom" then
-        if opt().sort == "distance" then ns.Model.UpdateDistances() end
+        if Tracker.NeedDistances() then ns.Model.UpdateDistances() end
         local list = ns.Model.CustomList()
         T.Sort(list, opt().sort, opt().completed)
         for _, e in ipairs(list) do
@@ -425,7 +428,7 @@ local function layout()
         shownCount = #list
         updateHeader(shownCount)
     else
-        if opt().sort == "distance" then ns.Model.UpdateDistances() end
+        if Tracker.NeedDistances() then ns.Model.UpdateDistances() end
         for _, sec in ipairs(ns.Model.Sections()) do
             y = y + drawSection(sec.key, #sec.items, y, width)
             shownCount = shownCount + #sec.items
@@ -579,12 +582,25 @@ function Tracker.ApplySettings()
     Tracker.Refresh()
 end
 
+-- Distances matter: the All view, closest-first sorting, or a ready quest showing how far
+-- its turn-in is.
+local function anyReady()
+    for _, e in ipairs(ns.Model.entries or {}) do
+        if e.complete == 1 then return true end
+    end
+    return false
+end
+
+function Tracker.NeedDistances()
+    return opt().view == "all" or opt().sort == "distance" or (opt().readyDistance and anyReady())
+end
+
 function Tracker.UpdateTickers()
     if pollTicker then pollTicker:Cancel() pollTicker = nil end
-    local needPoll = opt().view == "all" or opt().sort == "distance"
+    local needPoll = opt().view == "all" or opt().sort == "distance" or opt().readyDistance
     if needPoll and opt().shown and ns.db.general.enabled then
         pollTicker = C_Timer.NewTicker(2, function()
-            if frame:IsVisible() and not frame:IsMouseOver() then
+            if frame:IsVisible() and not frame:IsMouseOver() and Tracker.NeedDistances() then
                 ns.Model.UpdateDistances(true)
                 Tracker.Refresh()
             end

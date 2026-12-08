@@ -90,8 +90,11 @@ local COMPARE = {
 T.SORTS = { "level", "levelDesc", "xp", "distance", "progress", "name" }
 
 -- Sort in place. completed: "top" | "bottom" | anything else (mixed in).
+-- Closest first ignores `completed`: a ready quest goes where its turn-in is, so a row's place
+-- always says how near it is.
 function T.Sort(list, by, completed)
     local cmp = COMPARE[by] or COMPARE.level
+    if by == "distance" then completed = "none" end
     table.sort(list, function(a, b)
         local ca, cb = a.complete == 1, b.complete == 1
         if ca ~= cb and (completed == "top" or completed == "bottom") then

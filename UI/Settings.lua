@@ -213,7 +213,10 @@ local function trackerPage()
     p:Dropdown("Sort by", SORTS, setting("tracker", "sort"))
     p:Dropdown("Completed quests", { { "top", "On top" }, { "bottom", "At the bottom" }, { "none", "Mixed in" } },
         setting("tracker", "completed"))
+    p:Text("Closest first always mixes completed quests in, by how far their turn-in is.")
     p:Header("Rows")
+    p:Check("Distance to the turn-in on ready quests", setting("tracker", "readyDistance"),
+        "Shows \"120 yd\" on a quest that's ready to turn in, so you can tell how close the turn-in really is.")
     p:Check("Objectives of completed quests", setting("tracker", "completedObjectives"))
     p:Check("Quest item buttons", setting("tracker", "itemButtons"))
     p:Check("Show XP", setting("tracker", "showXP"))

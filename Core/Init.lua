@@ -88,7 +88,8 @@ ns.PROFILE_DEFAULTS = {
         defaultView = "zone",
         sections = { here = true, zone = true, nearby = true, pinned = true, dungeon = true },
         sort = "distance",         -- level | levelDesc | xp | distance | progress | name
-        completed = "top",         -- top | bottom | none
+        completed = "top",         -- top | bottom | none (closest first always mixes them in)
+        readyDistance = true,      -- ready quests show how far their turn-in is
         locked = false,
         width = 260,
         height = nil,              -- nil: fits its quests (up to the screen edge); number: size set by dragging

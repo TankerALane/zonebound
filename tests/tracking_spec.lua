@@ -44,6 +44,13 @@ describe("Tracking", function()
             assert.are.same({ 2, 1, 3 }, ids(T.Sort(list, "name", "none")))
             assert.are.same({ 3, 2, 1 }, ids(T.Sort(list, "distance", "none")))
         end)
+        it("closest first mixes ready quests in by their turn-in distance, even with 'on top'", function()
+            local ready = list[2]
+            list[1].distance, ready.distance = 20, 400          -- ready quest 2: turn-in far away
+            assert.are.same({ 1, 3, 2 }, ids(T.Sort(list, "distance", "top")))
+            ready.distance = 10                                 -- now the nearest
+            assert.are.same({ 2, 1, 3 }, ids(T.Sort(list, "distance", "top")))
+        end)
     end)
 
     describe("sections", function()

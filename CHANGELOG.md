@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.0.1
+
+- Closest first: quests ready to turn in are placed by how far their turn-in is, among the others, instead of
+  all at the top, so a quest near the top really is near. ("Completed quests: On top" still applies to the
+  other sorts.)
+- Ready quests show how far their turn-in is ("120 yd") in the tracker, whatever the sort. Setting: Tracker >
+  Distance to the turn-in on ready quests (on by default).
+
 ## v1.0.0
 
 First full release, after the v0.x betas were tested in game.
