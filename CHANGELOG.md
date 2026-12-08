@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- For other addons: `ZoneboundAPI.GetSelectedQuest()` and `ZoneboundAPI.GetLogFrame()` say which quest the log
+  shows, so Fellowship Ledger can show friends on that quest beside it.
+
 ## v1.1.1
 
 - Available nearby: **Ctrl-click** a quest for a waypoint to its quest giver (Blizzard's map pin, and a TomTom

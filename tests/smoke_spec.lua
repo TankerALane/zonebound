@@ -157,6 +157,20 @@ describe("smoke", function()
         assert.equal(0, #env.errors)
     end)
 
+    it("tells other addons the quest shown in the log (ZoneboundAPI)", function()
+        local api = env.G.ZoneboundAPI
+        assert.equal(1, api.version)
+        assert.equal(env.G.ZoneboundQuestLog, api.GetLogFrame())
+        assert.is_nil(api.GetSelectedQuest())               -- closed
+        ns.QuestLog.ShowQuest(101)
+        assert.equal(101, api.GetSelectedQuest())
+        ns.QuestLog.Select(102)
+        assert.equal(102, api.GetSelectedQuest())
+        api.GetLogFrame():Hide()
+        assert.is_nil(api.GetSelectedQuest())               -- closed again
+        assert.equal(0, #env.errors)
+    end)
+
     it("abandons a zone's quests one at a time, each confirmed", function()
         local d = env.G.StaticPopupDialogs.ZONEBOUND_ABANDON_QUEUE
         ns.Clicks.AbandonAll({ 101, 999, 102, 103 })          -- 999: no longer in the log, skipped

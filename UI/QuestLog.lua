@@ -813,6 +813,19 @@ function Log.Select(questID)
     Log.Refresh()
 end
 
+-- A small read-only interface for other addons (D38): Fellowship Ledger puts its "Also
+-- on this quest" box beside this window, for the quest selected here.
+--   ZoneboundAPI.version            1
+--   ZoneboundAPI.GetLogFrame()      the log window (ZoneboundQuestLog), or nil before login
+--   ZoneboundAPI.GetSelectedQuest() the quest ID shown in the log while it is open, else nil
+ZoneboundAPI = ZoneboundAPI or {}
+ZoneboundAPI.version = 1
+function ZoneboundAPI.GetLogFrame() return frame end
+function ZoneboundAPI.GetSelectedQuest()
+    if not (frame and frame:IsShown()) then return nil end
+    return selected
+end
+
 function Log.Start()
     build()
     Log.ApplySettings()

@@ -16,6 +16,7 @@ globals = {
     "StaticPopupDialogs", "UISpecialFrames",
     "BINDING_HEADER_ZONEBOUND", "BINDING_NAME_ZONEBOUND_TOGGLE_LOG", "BINDING_NAME_ZONEBOUND_TOGGLE_TRACKER",
     "BINDING_NAME_ZONEBOUND_TOGGLE_VIEW", "Zonebound_ToggleLog", "Zonebound_ToggleTracker", "Zonebound_ToggleView",
+    "ZoneboundAPI",
 }
 
 read_globals = {
