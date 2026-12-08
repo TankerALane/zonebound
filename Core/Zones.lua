@@ -26,7 +26,7 @@ local BUILTIN = {
     [16593] = 2521, [16606] = 2524, [16651] = 2652,
 }
 
--- Hand-made adjacency for the classic continents (beta "Nearby"). Forever's new zones are
+-- Hand-made adjacency for the classic continents ("Nearby"). Forever's new zones are
 -- not in it yet. Listed one way; made symmetric at load.
 local ADJACENT = {
     [12] = { 40, 10, 44, 1519 }, [40] = { 10 }, [10] = { 44, 41, 33 }, [44] = { 46, 8 }, [41] = { 8 },

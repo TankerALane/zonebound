@@ -25,7 +25,7 @@ Works on **WoW: Forever**. **Questie** (or QuestieDB) is recommended: Zonebound 
 ## The tracker
 
 - **Three views**: **Zone** (this zone's quests), **All** (every quest, closest first) and **Custom** (the quests you pick from a quest's right-click menu).
-- **Sections** in the Zone view: **Here** (progress or hand in right now), **This zone**, **Pinned**, **Nearby** (beta) and **Dungeon** (inside an instance, only its quests).
+- **Sections** in the Zone view: **Here** (progress or hand in right now), **This zone**, **Pinned**, **Nearby** (optional) and **Dungeon** (inside an instance, only its quests).
 - **Level, difficulty colour, objectives with counts**, a "Ready to turn in" glow, quest item buttons that work in combat, and the XP each quest gives.
 - **Closest first by default**, or sort by level, XP, progress or name; the header button switches between closest first and lowest level in one click.
 - **Fits its quests by default**, up to the screen edge. Drag its corner to give it any size, and choose which corner it grows from.
@@ -79,6 +79,6 @@ When Zonebound replaces the trackers it turns Questie's tracker off, and puts it
 
 ## About
 
-Zonebound is in beta: please report anything odd to support@decoupledlane.com or on GitHub at https://github.com/TankerALane/zonebound.
+Found something odd? Please report it to support@decoupledlane.com or on GitHub at https://github.com/TankerALane/zonebound.
 
 Made by Decoupled Lane Studio. MIT license. Built with AI assistance (Claude); designed, reviewed and tested by Decoupled Lane Studio.

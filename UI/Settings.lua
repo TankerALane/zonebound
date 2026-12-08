@@ -185,7 +185,7 @@ local function rulesPage()
     p:Check("...also while the quest is in progress", setting("rules", "turninInProgress", "rules"), nil, 20)
     p:Check("Quest log header zone (fallback)", setting("rules", "header", "rules"),
         "Used when nothing else places the quest. Always used without Questie/QuestieDB.")
-    p:Check("Nearby section (beta)", setting("rules", "nearby", "rules"),
+    p:Check("Nearby section", setting("rules", "nearby", "rules"),
         "Quests in adjacent zones, from a hand-made table of the classic zones. Forever's new zones aren't in it yet.")
     p:Check("Dungeon mode", setting("rules", "dungeonMode", "rules"),
         "Inside a dungeon or raid, show only that instance's quests (plus pinned).")

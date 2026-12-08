@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.0.0
+
+First full release, after the v0.x betas were tested in game.
+
+- The Nearby section is no longer labelled beta (still off by default: Settings > Zone rules).
+- No other changes since v0.2.4.
+
 ## v0.2.4
 
 - Dungeons are recognised by the entrance you walked through (like Fellowship Ledger), so Forever's newer

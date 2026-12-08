@@ -79,7 +79,7 @@ ns.PROFILE_DEFAULTS = {
         turnin = true,             -- turn-in location counts once the quest is complete
         turninInProgress = false,  -- ...and also while the quest is in progress
         header = true,             -- quest-log header zone as a fallback signal
-        nearby = false,            -- beta: adjacent zones (hand-made table)
+        nearby = false,            -- adjacent zones (hand-made table), off by default
         dungeonMode = true,        -- inside an instance, show only its quests
     },
     tracker = {
