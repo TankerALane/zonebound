@@ -7,6 +7,7 @@
   character); Settings > Tracker > "Bring back ignored quests" undoes it.
 - Tracker: an optional dark background behind the quests, shown out of combat (or always, if you choose), with
   its own opacity. "Hide the tracker in combat" sits with it under Settings > Tracker > Background and combat.
+- Settings: the dropdowns are now Blizzard's own dropdown menus.
 
 ## v1.1.0
 

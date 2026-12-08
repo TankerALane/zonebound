@@ -179,6 +179,21 @@ describe("smoke", function()
         assert.equal(0, #env.errors)
     end)
 
+    it("uses Blizzard's dropdown in settings", function()
+        local value = "a"
+        local d = ns.W.Dropdown(env.G.UIParent, 160, { { "a", "Apple" }, { "b", "Banana" } },
+            function() return value end, function(v) value = v end)
+        assert.is_true(d.zbBlizzard)
+        local items = d.menu.items
+        assert.equal(2, #items)
+        assert.equal("Banana", items[2].text)
+        assert.is_true(items[1].isSelected()); assert.is_false(items[2].isSelected())
+        items[2].setSelected()
+        assert.equal("b", value)
+        d.Refresh()
+        assert.is_true(d.menu.items[2].isSelected())
+    end)
+
     it("every settings control can be read and set", function()
         local controls = ns.Settings.controls
         assert.is_true(#controls > 30)

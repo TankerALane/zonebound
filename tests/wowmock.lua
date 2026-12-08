@@ -115,6 +115,16 @@ function wow.new(opts)
         GetName = function(self) return self.name end,
         GetParent = function(self) return self.parent end,
         GetRegions = function() return nil end,
+        -- WowStyle1DropdownTemplate's menu: the generator fills a root of radio items
+        SetupMenu = function(self, gen) self.menuGen = gen; self:GenerateMenu() end,
+        GenerateMenu = function(self)
+            local root = { items = {} }
+            function root.CreateRadio(r, text, isSelected, setSelected)
+                r.items[#r.items + 1] = { text = text, isSelected = isSelected, setSelected = setSelected }
+            end
+            self.menuGen(self, root)
+            self.menu = root
+        end,
     }
     Obj.__index = function(_, k)
         if methods[k] then return methods[k] end
@@ -128,6 +138,7 @@ function wow.new(opts)
         return newObject(kind, name, parent)
     end
     G.CreateFont = function(name) return newObject("Font", name) end
+    G.MenuUtil = {}
     for _, f in ipairs({ "UIParent", "GameTooltip", "GameFontNormal", "GameFontHighlight", "GameFontHighlightSmall",
         "GameFontNormalLarge", "GameFontDisable", "ObjectiveTrackerFrame", "QuestMapFrame", "WorldMapFrame",
         "Questie_BaseFrame", "Minimap" }) do

@@ -194,7 +194,31 @@ function W.Slider(parent, label, min, max, step, get, set, fmt)
 end
 
 -- Dropdown: a button that opens the context menu with options { {value, text} }.
+-- The client's own dropdown (WowStyle1DropdownTemplate + its menu system), as Austin's
+-- BeastXP and Leatrix use on Forever: made with the settings pages at login, never while the
+-- settings window is open. Clients without it get the small menu below.
+local function blizzardDropdown(parent, width, options, get, set)
+    if not (MenuUtil or Menu) then return nil end
+    local ok, d = pcall(CreateFrame, "DropdownButton", nil, parent, "WowStyle1DropdownTemplate")
+    if not ok or not d or type(d.SetupMenu) ~= "function" then return nil end
+    d:SetWidth(width or 160)
+    d:SetupMenu(function(_, root)
+        for _, o in ipairs(type(options) == "function" and options() or options) do
+            root:CreateRadio(o[2], function() return get() == o[1] end, function()
+                set(o[1])
+            end)
+        end
+    end)
+    function d.Refresh()
+        if d.GenerateMenu then pcall(d.GenerateMenu, d) end -- updates the shown selection
+    end
+    d.zbBlizzard = true
+    return d
+end
+
 function W.Dropdown(parent, width, options, get, set)
+    local blizzard = blizzardDropdown(parent, width, options, get, set)
+    if blizzard then return blizzard end
     local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
     b:SetSize(width or 160, 22)
     local function textFor(v)
