@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.1.0
 
 - Tracker: a new last section, **Available nearby**: quests you can pick up whose quest giver is within 1000 yards
   (the ones Questie shows with a "!"), nearest first, with the distance. It only appears when one is near.
