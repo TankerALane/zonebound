@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.1.1
 
 - Available nearby: **Ctrl-click** a quest for a waypoint to its quest giver (Blizzard's map pin, and a TomTom
   arrow when TomTom is installed). **Alt-click** ignores a quest you don't want, so it stops coming up (per
