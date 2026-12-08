@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Dungeons are recognised by the entrance you walked through (like Fellowship Ledger), so Forever's newer
+  dungeons that the game's instance ID doesn't name are still found. Dungeons sharing an entrance (Blackrock
+  Mountain) are told apart by the instance ID, and a summon or teleport goes by the instance ID. The dungeon is
+  kept through a /reload inside, and the last known place is held through loading screens until the game can
+  say where you are again.
+
 ## v0.2.3
 
 - Quest log: an "Abandon all" link on each zone header of the All quests tab. It asks about each quest in
