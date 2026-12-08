@@ -27,6 +27,8 @@ pins stay with Questie or the built-in map: Zonebound is just a better log.
 - **Zone memory**: the first time you enter a zone, its quests are tracked. Untrack one
   and it stays untracked next time you come back; quests you picked up elsewhere are added.
   Pin a quest to keep it tracked everywhere.
+- **Available nearby**: the tracker's last section lists quests you can pick up whose quest
+  giver is within 1000 yards (Questie's "!"), nearest first. Yellow and orange by default.
 - **Quest log window** (replaces L): your zone's quests or all quests, search, full text,
   objectives, rewards, and which zones the quest belongs to and why. Share, Abandon,
   Track, Pin and Show on map buttons, plus a button back to Blizzard's log. "Abandon all"

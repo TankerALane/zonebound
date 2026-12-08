@@ -17,8 +17,8 @@ ns.Tracker = Tracker
 local W, T = ns.W, ns.Tracking
 local root, frame, header, scroll, content
 local zoneText, countText, viewButton, collapseButton, sortButton, noteText, grip
-local rows, sections, items = {}, {}, {}
-local usedRows, usedSections, usedItems = 0, 0, 0
+local rows, sections, items, avRows = {}, {}, {}, {}
+local usedRows, usedSections, usedItems, usedAv = 0, 0, 0, 0
 local pollTicker, fadeTicker
 local ITEM_SIZE = 22
 local PAD = 4
@@ -167,7 +167,8 @@ local function releaseAll()
         for _, fs in ipairs(r.lines) do fs:Hide() end
     end
     for i = 1, #sections do sections[i]:Hide() end
-    usedRows, usedSections = 0, 0
+    for i = 1, #avRows do avRows[i]:Hide() end
+    usedRows, usedSections, usedAv = 0, 0, 0
     if not InCombatLockdown() then
         for i = 1, #items do items[i]:Hide(); items[i]:ClearAllPoints() end
         usedItems = 0
@@ -178,7 +179,8 @@ end
 -- Drawing
 ---------------------------------------------------------------------------
 
-local SECTION_TITLES = { here = "Here", zone = "This zone", nearby = "Nearby", pinned = "Pinned", dungeon = "Dungeon" }
+local SECTION_TITLES = { here = "Here", zone = "This zone", nearby = "Nearby", pinned = "Pinned", dungeon = "Dungeon",
+    available = "Available nearby" }
 
 local function lineHeight()
     return (ns.db.style.fontSize or 12) + 3
@@ -327,6 +329,72 @@ local function drawSection(key, count, y, width)
     return lineHeight() + 6
 end
 
+-- Available nearby: quests to pick up, one line each ("[12] Name    320 yd"). Not quest-log
+-- rows, so no click actions: hover for the quest giver, click to open the map there.
+local function availableTooltip(self)
+    local a = self.available
+    if not a then return end
+    GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+    local c = T.DIFFICULTY_COLORS[a.difficulty] or T.DIFFICULTY_COLORS.difficult
+    GameTooltip:SetText(string.format("[%d] %s", a.level or 0, a.name or "?"), c[1], c[2], c[3])
+    GameTooltip:AddLine("Available to pick up", 1, 0.82, 0)
+    if a.giver then GameTooltip:AddLine("From: " .. a.giver, 1, 1, 1) end
+    local where = a.area and ns.Zones.Name(ns.Zones.Normalize(a.area))
+    GameTooltip:AddLine(T.DistanceText(a.distance) .. (where and (" in " .. where) or ""), 0.8, 0.8, 0.8)
+    GameTooltip:AddLine("Click: open the map there", 0.6, 0.6, 0.6)
+    GameTooltip:Show()
+end
+
+local function getAvailableRow()
+    usedAv = usedAv + 1
+    local r = avRows[usedAv]
+    if not r then
+        r = CreateFrame("Button", nil, content)
+        r.hl = r:CreateTexture(nil, "HIGHLIGHT")
+        r.hl:SetAllPoints()
+        r.right = W.Text(r, "small")
+        r.right:SetJustifyH("RIGHT")
+        r.right:SetPoint("RIGHT", -PAD, 0)
+        r.title = W.Text(r, "body")
+        r.title:SetWordWrap(false)
+        r.title:SetPoint("LEFT", PAD + 6, 0)
+        r.title:SetPoint("RIGHT", r.right, "LEFT", -4, 0)
+        r:SetScript("OnEnter", availableTooltip)
+        r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        r:SetScript("OnClick", function(self)
+            local m = self.available and self.available.area and ns.Zones.MapForArea(self.available.area)
+            if m and OpenWorldMap then OpenWorldMap(m) end
+        end)
+        avRows[usedAv] = r
+    end
+    r:Show()
+    return r
+end
+
+local function drawAvailable(y, width)
+    if not opt().availableNearby then return 0 end
+    local list = ns.Available.Nearby()
+    if #list == 0 then return 0 end                         -- nothing near: no section at all
+    local h = drawSection("available", #list, y, width)
+    if ns.char.collapsed.available then return h end
+    local a = ns.Styles.Accent(ns.db.style)
+    for _, q in ipairs(list) do
+        local r = getAvailableRow()
+        r.available = q
+        r:ClearAllPoints()
+        r:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -(y + h))
+        r:SetSize(width, lineHeight() + 2)
+        r.hl:SetColorTexture(a[1], a[2], a[3], 0.12)
+        local c = T.DIFFICULTY_COLORS[q.difficulty] or T.DIFFICULTY_COLORS.difficult
+        r.title:SetText(string.format("[%d] %s", q.level or 0, q.name or "?"))
+        r.title:SetTextColor(c[1], c[2], c[3])
+        r.right:SetText(T.DistanceText(q.distance))
+        W.SetRole(r.right, "muted")
+        h = h + lineHeight() + 2
+    end
+    return h + 2
+end
+
 local function hintFor(e, fallback)
     if not fallback and e.bucket == 1 and e.distance then return T.DistanceText(e.distance) end
     if not fallback and e.bucket == 2 then return "Other continent" end
@@ -412,6 +480,7 @@ local function layout()
             noteText:Show()
             y = y + lineHeight() * 2
         end
+        y = y + drawAvailable(y, width)
         updateHeader(shownCount)
     elseif all then
         local havePos = ns.Model.UpdateDistances()
@@ -426,6 +495,7 @@ local function layout()
             y = y + drawQuest(e, y, width, { all = true, expanded = expanded, hint = hintFor(e, fallback) })
         end
         shownCount = #list
+        y = y + drawAvailable(y, width)
         updateHeader(shownCount)
     else
         if Tracker.NeedDistances() then ns.Model.UpdateDistances() end
@@ -445,6 +515,7 @@ local function layout()
             noteText:Show()
             y = y + lineHeight() * 2
         end
+        y = y + drawAvailable(y, width)
         updateHeader(shownCount)
     end
     content:SetHeight(math.max(1, y))
@@ -593,11 +664,12 @@ end
 
 function Tracker.NeedDistances()
     return opt().view == "all" or opt().sort == "distance" or (opt().readyDistance and anyReady())
+        or opt().availableNearby
 end
 
 function Tracker.UpdateTickers()
     if pollTicker then pollTicker:Cancel() pollTicker = nil end
-    local needPoll = opt().view == "all" or opt().sort == "distance" or opt().readyDistance
+    local needPoll = opt().view == "all" or opt().sort == "distance" or opt().readyDistance or opt().availableNearby
     if needPoll and opt().shown and ns.db.general.enabled then
         pollTicker = C_Timer.NewTicker(2, function()
             if frame:IsVisible() and not frame:IsMouseOver() and Tracker.NeedDistances() then

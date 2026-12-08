@@ -221,6 +221,21 @@ local function trackerPage()
     p:Check("Quest item buttons", setting("tracker", "itemButtons"))
     p:Check("Show XP", setting("tracker", "showXP"))
     p:Dropdown("Click actions in row tooltips", CLICK_TIPS, clickTips("tracker"), 220)
+    p:Header("Available nearby")
+    p:Check("Show quests to pick up nearby", setting("tracker", "availableNearby"),
+        "A last section with the quests Questie shows as available (\"!\") whose quest giver is in range, nearest "
+            .. "first. It only appears when one is near. Needs Questie.")
+    p:Slider("Range (yards)", 200, 3000, 100, setting("tracker", "availableRange"))
+    for _, key in ipairs(ns.Available.COLORS) do
+        p:Check(ns.Available.COLOR_NAMES[key] .. " quests", {
+            get = function() return ns.Available.Colors(ns.db.tracker)[key] end,
+            set = function(v)
+                ns.Available.Colors(ns.db.tracker)[key] = v and true or false
+                changed("tracker")
+            end,
+        }, key == "trivial" and "Grey quests also need Questie to show them (its own low-level quest setting)."
+            or nil, 16)
+    end
     p:Header("All Quests view")
     p:Check("Allow several expanded rows", setting("tracker", "allowMultiExpand"))
     p:Check("\"Open in log\" click expands the row instead", setting("tracker", "expandOnClick"))

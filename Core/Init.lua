@@ -90,6 +90,10 @@ ns.PROFILE_DEFAULTS = {
         sort = "distance",         -- level | levelDesc | xp | distance | progress | name
         completed = "top",         -- top | bottom | none (closest first always mixes them in)
         readyDistance = true,      -- ready quests show how far their turn-in is
+        availableNearby = true,    -- last section: quests to pick up near you (Questie's "!")
+        availableRange = 1000,     -- yards to the quest giver
+        availableColors = { trivial = false, standard = false, difficult = true, verydifficult = true,
+            impossible = false },  -- difficulty colours shown (yellow and orange by default)
         locked = false,
         width = 260,
         height = nil,              -- nil: fits its quests (up to the screen edge); number: size set by dragging

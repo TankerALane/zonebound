@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Tracker: a new last section, **Available nearby**: quests you can pick up whose quest giver is within 1000 yards
+  (the ones Questie shows with a "!"), nearest first, with the distance. It only appears when one is near.
+  Yellow and orange quests by default; grey, green and red can be turned on, and the range changed, in
+  Settings > Tracker > Available nearby. Hover for the quest giver; click to open the map there. Needs Questie.
+
 ## v1.0.1
 
 - Closest first: quests ready to turn in are placed by how far their turn-in is, among the others, instead of

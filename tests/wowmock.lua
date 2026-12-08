@@ -294,6 +294,12 @@ function wow.new(opts)
             [101] = { name = "Kobold Camp Cleanup", objectives = { { { 5000, nil, 10 } } }, finishedBy = { { 6001 } } },
             [102] = { name = "The Killing Fields", objectives = { { { 5001 } } }, finishedBy = { { 6002 } } },
             [103] = { name = "Report to Gryan", objectives = { { { 5002 } } }, finishedBy = { { 6003 } } },
+            -- not in the log: available to pick up (player is level 10, at Elwynn 50, 50)
+            [201] = { name = "Near Yellow", questLevel = 10, startedBy = { { 7001 } } },        -- 20 yd
+            [202] = { name = "Near Orange", questLevel = 13, startedBy = { nil, { 8001 } } },   -- object, 100 yd
+            [203] = { name = "Near Grey", questLevel = 1, startedBy = { { 7001 } } },
+            [204] = { name = "Far Yellow", questLevel = 10, startedBy = { { 7002 } } },        -- 400 yd
+            [205] = { name = "Item Started", questLevel = 10, startedBy = { nil, nil, { 9001 } } },
         }
         local npcs = {
             [5000] = { name = "Kobold Vermin", spawns = { [12] = { { 40, 60 } } } },
@@ -302,12 +308,15 @@ function wow.new(opts)
             [6001] = { name = "Guard", spawns = { [12] = { { 42, 65 } } } },
             [6002] = { name = "Farmer", spawns = { [40] = { { 56, 31 } } } },
             [6003] = { name = "Gryan", spawns = { [1519] = { { 60, 70 } } } },
+            [7001] = { name = "Marshal", spawns = { [12] = { { 52, 50 } } } },
+            [7002] = { name = "Far Farmer", spawns = { [12] = { { 90, 50 } } } },
         }
+        local objects = { [8001] = { name = "Wanted Poster", spawns = { [12] = { { 50, 60 } } } } }
         local function entity(t) return { Get = function(id, key) return t[id] and t[id][key] end } end
         G.LibQuestieDB = {
             contractVersion = 5, readMode = "baked",
             RequireContract = function(n) return n >= 1 and n <= 5 end,
-            Quest = entity(quests), Npc = entity(npcs), Object = entity({}), Item = entity({}),
+            Quest = entity(quests), Npc = entity(npcs), Object = entity(objects), Item = entity({}),
             Support = { Get = function(name)
                 if name ~= "ZoneDB" then return nil end
                 return {
@@ -332,6 +341,10 @@ function wow.new(opts)
         G.QuestieLoader = { ImportModule = function(_, name)
             if name == "QuestieTracker" then return { Update = function() end } end
             if name == "QuestXP" then return { GetQuestLogRewardXP = function() return 300 end } end
+            if name == "AvailableQuests" then
+                return { __availableQuests = { [101] = true, [201] = true, [202] = true, [203] = true, [204] = true,
+                    [205] = true } }
+            end
             return {}
         end }
     end

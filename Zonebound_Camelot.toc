@@ -32,6 +32,7 @@ UI\Styles.lua
 Core\QuestAPI.lua
 Core\Zones.lua
 Core\QuestieData.lua
+Core\Available.lua
 Core\Model.lua
 Core\Takeover.lua
 Core\Probe.lua

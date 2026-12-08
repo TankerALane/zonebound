@@ -190,6 +190,46 @@ function QD.QuestXP(questID)
     return ok2 and type(xp) == "number" and xp > 0 and xp or nil
 end
 
+-- The quests Questie shows as available ("!" on its map): its AvailableQuests module's set
+-- { [questID] = true }, when Questie itself is loaded. nil otherwise.
+function QD.QuestieAvailable()
+    local loader = _G.QuestieLoader
+    if type(loader) ~= "table" or type(loader.ImportModule) ~= "function" then return nil end
+    local ok, m = pcall(loader.ImportModule, loader, "AvailableQuests")
+    if not ok or type(m) ~= "table" or type(m.__availableQuests) ~= "table" then return nil end
+    return m.__availableQuests
+end
+
+-- Who starts a quest and where: { name, level, giver, points = { {area, x, y} } }, cached.
+-- Only NPC and object starters (an item that starts a quest drops anywhere).
+local starters = {}
+function QD.Starter(questID)
+    if not QD.Available() or not questID then return nil end
+    local hit = starters[questID]
+    if hit ~= nil then return hit or nil end
+    local name = get(lib.Quest, questID, "name")
+    if not name then starters[questID] = false; return nil end
+    local s = { name = name, level = get(lib.Quest, questID, "questLevel"),
+        requiredLevel = get(lib.Quest, questID, "requiredLevel") }
+    local target = newTarget("start")
+    local by = get(lib.Quest, questID, "startedBy")
+    if type(by) == "table" then
+        for i, id in ipairs(type(by[1]) == "table" and by[1] or {}) do
+            if i > MAX_SOURCES then break end
+            addNpc(target, id)
+            s.giver = s.giver or get(lib.Npc, id, "name")
+        end
+        for i, id in ipairs(type(by[2]) == "table" and by[2] or {}) do
+            if i > MAX_SOURCES then break end
+            addObject(target, id)
+            s.giver = s.giver or get(lib.Object, id, "name")
+        end
+    end
+    s.points = target.points
+    starters[questID] = s
+    return s
+end
+
 function QD.Start()
     QD.Available()
     ns.On("ADDON_LOADED", function(_, name)

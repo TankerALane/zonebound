@@ -68,6 +68,12 @@ local function report()
     end
     line("quests:", string.format("%d known to QuestieDB, %d with locations, %d belong here, %d tracked",
         known, located, inZone, ns.util.Count(ns.Model.tracked)))
+    local avail = ns.QuestieData.QuestieAvailable()
+    local near = ns.Available.Nearby()
+    line("available nearby:", avail and string.format("Questie lists %d, %d within %d yd (shown: %s)",
+        ns.util.Count(avail), #near, tonumber(ns.db.tracker.availableRange) or 1000,
+        near[1] and (near[1].name .. " " .. ns.Tracking.DistanceText(near[1].distance)) or "none")
+        or "Questie's available list not found")
     return out
 end
 

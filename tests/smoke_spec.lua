@@ -67,6 +67,28 @@ describe("smoke", function()
         assert.equal(0, #env.errors)
     end)
 
+    it("lists quests to pick up nearby, nearest first, in the chosen colours", function()
+        local function names(list)
+            local out = {}
+            for i, q in ipairs(list) do out[i] = q.name end
+            return out
+        end
+        -- default: yellow and orange; 101 is in the log, 205 starts from an item
+        assert.are.same({ "Near Yellow", "Near Orange", "Far Yellow" }, names(ns.Available.Nearby()))
+        assert.equal("verydifficult", ns.Available.Nearby()[2].difficulty)
+        assert.equal("Wanted Poster", ns.Available.Nearby()[2].giver)
+        ns.db.tracker.availableColors.trivial = true
+        assert.are.same({ "Near Yellow", "Near Grey", "Near Orange", "Far Yellow" }, names(ns.Available.Nearby()))
+        ns.db.tracker.availableColors.trivial = false
+        ns.db.tracker.availableRange = 200
+        assert.are.same({ "Near Yellow", "Near Orange" }, names(ns.Available.Nearby()))
+        ns.Tracker.Refresh()                                   -- drawn as the tracker's last section
+        ns.db.tracker.availableRange = 10
+        assert.are.same({}, names(ns.Available.Nearby()))      -- nothing near: no section
+        ns.Tracker.Refresh()
+        assert.equal(0, #env.errors)
+    end)
+
     it("counts group members on a quest", function()
         local e = ns.Model.byID[101]
         assert.equal(1, #e.party)

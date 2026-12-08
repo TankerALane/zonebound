@@ -1,0 +1,92 @@
+-- Core/Available.lua
+-- Quests you could pick up nearby: the ones Questie shows as available (its "!" map icons),
+-- whose quest giver is within range, in the difficulty colours the player wants. Shown as the
+-- tracker's last section, nearest first; the section is left out when nothing is near.
+--
+--   Available.Nearby(here) -> { { questID, name, level, difficulty, distance, giver, area } }
+
+local _, ns = ...
+
+local Av = {}
+ns.Available = Av
+
+Av.MAX_ROWS = 10
+Av.COLORS = { "trivial", "standard", "difficult", "verydifficult", "impossible" }
+Av.COLOR_NAMES = { trivial = "Grey", standard = "Green", difficult = "Yellow", verydifficult = "Orange",
+    impossible = "Red" }
+Av.DEFAULT_COLORS = { trivial = false, standard = false, difficult = true, verydifficult = true, impossible = false }
+
+local worldCache = {} -- [questID] = { {c, wx, wy, area}, ... } or false
+
+local function worldPoints(questID, starter)
+    local w = worldCache[questID]
+    if w ~= nil then return w or nil end
+    local out = {}
+    for _, p in ipairs(starter.points or {}) do
+        local c, wx, wy = ns.Zones.ToWorld(p.area, p.x, p.y)
+        if c then out[#out + 1] = { c = c, wx = wx, wy = wy, area = p.area } end
+    end
+    worldCache[questID] = #out > 0 and out or false
+    return #out > 0 and out or nil
+end
+
+-- PURE. Nearest point of `points` to `here` on the same continent: distance, point.
+function Av.Nearest(points, here)
+    local best, bestP
+    for _, p in ipairs(points or {}) do
+        if p.c == here.continent then
+            local dx, dy = p.wx - here.x, p.wy - here.y
+            local d = dx * dx + dy * dy
+            if not best or d < best then best, bestP = d, p end
+        end
+    end
+    return best and math.sqrt(best) or nil, bestP
+end
+
+function Av.Colors(o)
+    o.availableColors = type(o.availableColors) == "table" and o.availableColors or {}
+    for k, v in pairs(Av.DEFAULT_COLORS) do
+        if o.availableColors[k] == nil then o.availableColors[k] = v end
+    end
+    return o.availableColors
+end
+
+-- Available quests within range of the player, nearest first (at most MAX_ROWS).
+-- `available` defaults to Questie's set; `here` to the player's world position.
+function Av.Nearby(here, available, o)
+    o = o or ns.db.tracker
+    available = available or ns.QuestieData.QuestieAvailable()
+    here = here or ns.Zones.PlayerWorld()
+    if not (available and here) then return {} end
+    local range = tonumber(o.availableRange) or 1000
+    local colors = Av.Colors(o)
+    local Q = ns.QuestAPI
+    local playerLevel, green = Q.PlayerLevel(), Q.GreenRange()
+    local log = ns.Model.log or {}
+    local out = {}
+    for questID, on in pairs(available) do
+        if on and not log[questID] then
+            local s = ns.QuestieData.Starter(questID)
+            if s then
+                local level = (type(s.level) == "number" and s.level > 0) and s.level or playerLevel
+                local difficulty = ns.Tracking.Difficulty(level, playerLevel, green)
+                if colors[difficulty] then
+                    local points = worldPoints(questID, s)
+                    local d, p = Av.Nearest(points, here)
+                    if d and d <= range then
+                        out[#out + 1] = { questID = questID, name = s.name, level = level, difficulty = difficulty,
+                            distance = d, giver = s.giver, area = p and p.area }
+                    end
+                end
+            end
+        end
+    end
+    table.sort(out, function(a, b)
+        if a.distance ~= b.distance then return a.distance < b.distance end
+        return a.questID < b.questID
+    end)
+    for i = #out, Av.MAX_ROWS + 1, -1 do out[i] = nil end
+    return out
+end
+
+function Av.ClearCache() worldCache = {} end
