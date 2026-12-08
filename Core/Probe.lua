@@ -43,6 +43,12 @@ local function report()
     line("zone:", string.format("key %s, name %s, zone map %s, instance %s (%s), subzone %s", tostring(zone.key),
         tostring(zone.name), tostring(zone.mapID), tostring(zone.instance), tostring(zone.instanceType),
         tostring(zone.subzone)))
+    local door = ns.Zones.lastOutside
+    local heldInst = ns.char and ns.char.instance
+    line("dungeon:", string.format("found by %s; last spot outside %s; held %s", tostring(zone.by),
+        door and string.format("area %s (%.1f, %.1f) %.0fs ago", tostring(door.area), door.x, door.y,
+            (GetTime() or 0) - (door.at or 0)) or "none",
+        heldInst and string.format("instance %s -> %s", tostring(heldInst.id), tostring(heldInst.key)) or "none"))
     local here = ns.Zones.PlayerWorld()
     line("world position:", here and string.format("continent %s (%.0f, %.0f)", tostring(here.continent), here.x, here.y)
         or "unavailable")

@@ -36,6 +36,37 @@ describe("smoke", function()
         assert.is_nil(ns.Zones.ToWorld(721, 50, 50))
     end)
 
+    it("knows the dungeon by the entrance walked through, and holds it", function()
+        env.setZone(1436); env.pos = { 0.426, 0.716 }               -- Westfall, at the Deadmines door
+        env.fire("ZONE_CHANGED_NEW_AREA"); env.runTimers()
+        ns.Zones.SampleOutside()
+        env.instance = { "Some New Name", "party", 9999 }            -- an instance ID nobody maps
+        env.fire("PLAYER_ENTERING_WORLD"); env.runTimers()
+        assert.equal(1581, ns.Model.zone.key)
+        assert.equal("entrance", ns.Model.zone.by)
+        ns.Zones.lastOutside = nil                                   -- /reload inside: the door is gone
+        assert.equal(1581, ns.Zones.Current().key)                   -- held for this instance
+        env.instance = nil; env.map = nil; env.G.GetRealZoneText = function() return "" end
+        assert.equal(1581, ns.Zones.Current().key)                   -- loading out: nothing known yet, held
+        env.setZone(1436); env.G.GetRealZoneText = function() return "Westfall" end
+        assert.equal(40, ns.Zones.Current().key)                     -- back outside
+        assert.is_nil(ns.char.instance)
+        -- a shared entrance: the instance ID picks between them
+        env.pos = { 0.2, 0.2 }; ns.Zones.SampleOutside()
+        env.instance = { "Blackrock Depths", "party", 230 }
+        assert.equal(1584, ns.Zones.Current().key)
+        env.instance = nil; ns.Zones.Current()
+        env.instance = { "Blackrock Spire", "party", 229 }
+        assert.equal(1583, ns.Zones.Current().key)
+        -- summoned into a known instance from near another dungeon's door: the instance wins
+        env.instance = nil; ns.Zones.Current()
+        env.pos = { 0.426, 0.716 }; ns.Zones.SampleOutside()        -- by the Deadmines
+        env.instance = { "Blackrock Depths", "party", 230 }
+        assert.equal(1584, ns.Zones.Current().key)
+        assert.equal("instance", ns.Zones.Current().by)
+        assert.equal(0, #env.errors)
+    end)
+
     it("counts group members on a quest", function()
         local e = ns.Model.byID[101]
         assert.equal(1, #e.party)

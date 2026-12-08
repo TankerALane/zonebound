@@ -177,7 +177,10 @@ function wow.new(opts)
         GetBestMapForUnit = function() return env.map end,
         GetMapInfo = function(id) return MAPS[id] and { name = MAPS[id], mapType = 3, parentMapID = 1415 } or nil end,
         GetAreaInfo = function(id) return AREAS[id] end,
-        GetPlayerMapPosition = function() return G.CreateVector2D(0.5, 0.5) end,
+        GetPlayerMapPosition = function()
+            local p = env.pos or { 0.5, 0.5 }
+            return G.CreateVector2D(p[1], p[2])
+        end,
         GetWorldPosFromMapPos = function(map, v) return 0, G.CreateVector2D(map * 10 + v.x * 1000, v.y * 1000) end,
         GetMapArtID = function(id) return id == 1429 and 2153 or nil end,
         GetMapArtLayers = function(id)
@@ -191,8 +194,16 @@ function wow.new(opts)
             return t
         end,
     }
-    G.IsInInstance = function() return false, "none" end
-    G.GetInstanceInfo = function() return "Elwynn Forest", "none" end
+    -- env.instance = { name, type, instanceID } to be inside one; env.pos = { x, y } (0-1)
+    G.IsInInstance = function()
+        if env.instance then return true, env.instance[2] end
+        return false, "none"
+    end
+    G.GetInstanceInfo = function()
+        local i = env.instance
+        if i then return i[1], i[2], 1, "", 5, 0, false, i[3] end
+        return MAPS[env.map], "none"
+    end
     G.GetRealZoneText = function() return MAPS[env.map] end
     G.GetSubZoneText = function() return "" end
 
@@ -300,13 +311,19 @@ function wow.new(opts)
             Support = { Get = function(name)
                 if name ~= "ZoneDB" then return nil end
                 return {
-                    instanceIdToAreaId = {},
+                    instanceIdToAreaId = { [230] = 1584 },
                     private = {
                         areaIdToUiMapId = "return {[12]=1429,[40]=1436,[1519]=1453,[721]=226}",
                         uiMapIdToAreaId = "return {[1429]=12,[1436]=40,[1453]=1519}",
                         subZoneToParentZone = "return {}",
                         -- Gnomeregan: QuestieDB points it at map 226, which the client lacks
-                        dungeons = { [721] = { "Gnomeregan", nil, 12, {} } },
+                        dungeons = {
+                            [721] = { "Gnomeregan", nil, 12, {} },
+                            [1581] = { "The Deadmines", nil, 40, { { 40, 42.5, 71.7 } } },
+                            -- a shared entrance, like Blackrock Mountain's
+                            [1583] = { "Blackrock Spire", nil, 40, { { 40, 20, 20 } } },
+                            [1584] = { "Blackrock Depths", nil, 40, { { 40, 20, 20 } } },
+                        },
                     },
                 }
             end },

@@ -224,7 +224,100 @@ local function zoneMapFor(mapID)
     return mapID
 end
 
--- { key, name, mapID, instance = bool, instanceType, subzone }
+---------------------------------------------------------------------------
+-- Dungeon entrances (like Fellowship Ledger's doors): while outside, remember where the
+-- player stands; on zoning into an instance, the dungeon whose entrance is nearest that
+-- spot is the one entered. Shared entrances (Blackrock Mountain, Dire Maul's doors) are
+-- settled by the instance ID. The answer is kept per instance (ns.char.instance), so a
+-- /reload inside still knows it.
+---------------------------------------------------------------------------
+
+Zones.DOOR_RANGE = 6        -- zone map units (0-100) from a listed entrance
+Zones.DOOR_FRESH = 300      -- seconds: an older spot outside isn't the door just used
+Zones.lastOutside = nil     -- { area, x, y, at }
+
+local function clock() return (GetTime and GetTime()) or 0 end
+
+-- Where the player stands outside: the zone's area and 0-100 coordinates.
+function Zones.SampleOutside()
+    local Q = ns.QuestAPI
+    local inInstance = Q.Call("IsInInstance")
+    if inInstance and not Q.IsSecret(inInstance) then return end
+    local map = Q.Call("C_Map.GetBestMapForUnit", "player")
+    if not map or Q.IsSecret(map) then return end
+    map = zoneMapFor(map)
+    local area = map and mapToArea[map]
+    if not area or area == 0 then return end
+    local pos = Q.Call("C_Map.GetPlayerMapPosition", map, "player")
+    if type(pos) ~= "table" or type(pos.GetXY) ~= "function" then return end
+    local ok, x, y = pcall(pos.GetXY, pos)
+    if not ok or Q.IsSecret(x) or type(x) ~= "number" or type(y) ~= "number" or (x <= 0 and y <= 0) then return end
+    Zones.lastOutside = { area = Zones.Normalize(area), x = x * 100, y = y * 100, at = clock() }
+end
+
+-- A dungeon wing's made-up area (Dire Maul North/West/East) as the dungeon quests use.
+local function wingToDungeon(areaID)
+    local parent = subToParent[areaID]
+    if parent and parent ~= areaID and dungeons[parent] then return parent end
+    return areaID
+end
+
+-- PURE. The dungeon entered from `door` ({ area, x, y }): every dungeon with an entrance in
+-- that zone within DOOR_RANGE; the instance's own area when it is one of them, else the
+-- nearest. nil when no entrance is near.
+function Zones.DungeonAtDoor(door, instanceArea, list)
+    list = list or dungeons
+    if not door then return nil end
+    local best, bestD, near = nil, nil, {}
+    for areaID, entry in pairs(list) do
+        for _, ent in ipairs(type(entry) == "table" and type(entry[4]) == "table" and entry[4] or {}) do
+            if type(ent) == "table" and ent[1] and Zones.Normalize(ent[1]) == door.area
+                and type(ent[2]) == "number" and type(ent[3]) == "number" then
+                local d = math.sqrt((ent[2] - door.x) ^ 2 + (ent[3] - door.y) ^ 2)
+                local id = wingToDungeon(areaID)
+                if d <= Zones.DOOR_RANGE then
+                    near[id] = true
+                    if not bestD or d < bestD or (d == bestD and id < best) then best, bestD = id, d end
+                end
+            end
+        end
+    end
+    if instanceArea and near[instanceArea] then return instanceArea end
+    return best
+end
+
+local function resolveInstance(name, instanceID)
+    local Q = ns.QuestAPI
+    local held = ns.char and ns.char.instance
+    if held and instanceID and held.id == instanceID and held.key then return held.key, held.by end
+    local instanceArea = instanceID and instanceToArea[instanceID]
+    instanceArea = instanceArea and Zones.Normalize(instanceArea)
+    local door = Zones.lastOutside
+    if door and clock() - (door.at or 0) > Zones.DOOR_FRESH then door = nil end
+    -- The entrance names the dungeon when the instance ID isn't one Questie knows (Forever's
+    -- newer dungeons), and picks between dungeons that share one. A known instance ID wins
+    -- over an entrance that isn't its own: a summon or teleport didn't use the door.
+    local key, by = Zones.DungeonAtDoor(door, instanceArea), "entrance"
+    if instanceArea and key ~= instanceArea then key, by = instanceArea, "instance" end
+    if not key and name then
+        local area = Zones.AreaByName(name)
+        if area then key, by = Zones.Normalize(area), "name" end
+    end
+    if not key then
+        key, by = "name:" .. tostring(name or Q.Call("GetRealZoneText") or "?"), "name"
+    end
+    if ns.char and instanceID then ns.char.instance = { id = instanceID, key = key, by = by } end
+    return key, by
+end
+
+-- The last place worked out, held while the game can't say (loading screens, no map yet).
+local held
+
+local function unknown(key)
+    return key == nil or key == "name:?" or key == "name:" or key == "name:nil"
+end
+
+-- { key, name, mapID, instance = bool, instanceType, subzone, by }
 function Zones.Current()
     local Q = ns.QuestAPI
     local inInstance, instanceType = Q.Call("IsInInstance")
@@ -232,11 +325,23 @@ function Zones.Current()
         subzone = Q.Call("GetSubZoneText") }
     if cur.instance then
         local name, _, _, _, _, _, _, instanceID = Q.Call("GetInstanceInfo")
-        local area = instanceID and instanceToArea[instanceID]
-        cur.key = area and Zones.Normalize(area) or ("name:" .. tostring(name or Q.Call("GetRealZoneText") or "?"))
-        cur.name = name or Zones.Name(cur.key)
+        if Q.IsSecret(name) then name = nil end
+        if Q.IsSecret(instanceID) then instanceID = nil end
+        cur.key, cur.by = resolveInstance(name, instanceID)
+        if unknown(cur.key) and held then return held end
+        cur.name = type(cur.key) == "number" and Zones.Name(cur.key) or name or Zones.Name(cur.key)
+        held = cur
         return cur
     end
+    if ns.char then ns.char.instance = nil end
+    cur = Zones.Outside(cur)
+    if unknown(cur.key) and held then return held end
+    held = cur
+    return cur
+end
+
+function Zones.Outside(cur)
+    local Q = ns.QuestAPI
     local mapID = Q.Call("C_Map.GetBestMapForUnit", "player")
     if mapID and Q.IsSecret(mapID) then mapID = nil end
     local zoneMap = mapID and zoneMapFor(mapID)
@@ -299,6 +404,11 @@ end
 function Zones.Start()
     loadTables()
     ns.Debug("zone tables from", Zones.source)
+    -- Where the player stands outside, for the dungeon entrance: every second, and once more
+    -- as the loading screen starts.
+    Zones.SampleOutside()
+    if C_Timer and C_Timer.NewTicker then Zones.sampler = C_Timer.NewTicker(1, Zones.SampleOutside) end
+    ns.On("PLAYER_LEAVING_WORLD", Zones.SampleOutside)
 end
 
 -- For the probe.
