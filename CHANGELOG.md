@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.1.2
 
 - For other addons: `ZoneboundAPI.GetSelectedQuest()` and `ZoneboundAPI.GetLogFrame()` say which quest the log
   shows, so Fellowship Ledger can show friends on that quest beside it.
