@@ -90,3 +90,43 @@ function Av.Nearby(here, available, o)
 end
 
 function Av.ClearCache() worldCache = {} end
+
+-- For the probe: where Questie's list drops out, and the nearest quests whatever their colour.
+function Av.Explain()
+    local available = ns.QuestieData.QuestieAvailable()
+    local here = ns.Zones.PlayerWorld()
+    local r = { listed = 0, inLog = 0, noData = 0, noPoints = 0, otherContinent = 0, located = 0,
+        byColor = {}, nearest = {} }
+    if not (available and here) then return r, here end
+    local Q = ns.QuestAPI
+    local playerLevel, green = Q.PlayerLevel(), Q.GreenRange()
+    local all = {}
+    for questID, on in pairs(available) do
+        if on then
+            r.listed = r.listed + 1
+            local s = ns.QuestieData.Starter(questID)
+            if (ns.Model.log or {})[questID] then
+                r.inLog = r.inLog + 1
+            elseif not s then
+                r.noData = r.noData + 1
+            else
+                local points = worldPoints(questID, s)
+                local d = points and Av.Nearest(points, here)
+                if not points then
+                    r.noPoints = r.noPoints + 1
+                elseif not d then
+                    r.otherContinent = r.otherContinent + 1
+                else
+                    r.located = r.located + 1
+                    local level = (type(s.level) == "number" and s.level > 0) and s.level or playerLevel
+                    local diff = ns.Tracking.Difficulty(level, playerLevel, green)
+                    r.byColor[diff] = (r.byColor[diff] or 0) + 1
+                    all[#all + 1] = { name = s.name, level = level, distance = d, difficulty = diff }
+                end
+            end
+        end
+    end
+    table.sort(all, function(a, b) return a.distance < b.distance end)
+    for i = 1, math.min(3, #all) do r.nearest[i] = all[i] end
+    return r, here
+end

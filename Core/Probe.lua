@@ -74,6 +74,21 @@ local function report()
         ns.util.Count(avail), #near, tonumber(ns.db.tracker.availableRange) or 1000,
         near[1] and (near[1].name .. " " .. ns.Tracking.DistanceText(near[1].distance)) or "none")
         or "Questie's available list not found")
+    local ex = ns.Available.Explain()
+    local colors = {}
+    for _, k in ipairs(ns.Available.COLORS) do
+        colors[#colors + 1] = ns.Available.COLOR_NAMES[k] .. " " .. (ex.byColor[k] or 0)
+            .. (ns.Available.Colors(ns.db.tracker)[k] and "" or " (off)")
+    end
+    line("available detail:", string.format("level %s; %d listed: %d in log, %d no QuestieDB entry, %d no giver "
+        .. "position, %d other continent, %d on this continent (%s)", tostring(Q.PlayerLevel()), ex.listed, ex.inLog,
+        ex.noData, ex.noPoints, ex.otherContinent, ex.located, table.concat(colors, ", ")))
+    local closest = {}
+    for _, q in ipairs(ex.nearest) do
+        closest[#closest + 1] = string.format("[%d] %s %s %s", q.level, q.name or "?", ns.Available.COLOR_NAMES[q.difficulty]
+            or "?", ns.Tracking.DistanceText(q.distance))
+    end
+    line("available nearest (any colour):", #closest > 0 and table.concat(closest, "; ") or "none")
     return out
 end
 
