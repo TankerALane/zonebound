@@ -262,8 +262,14 @@ local function trackerPage()
     end, "%.2f")
     p:Check("Fade when the mouse is away", setting("tracker", "fade"))
     p:Slider("Faded opacity", 0, 1, 0.05, setting("tracker", "fadeAlpha"), "%.2f")
-    p:Check("Hide in combat", setting("tracker", "hideInCombat"))
     p:Check("Collapse in instances", setting("tracker", "collapseInInstance"))
+    p:Header("Background and combat")
+    p:Check("Background behind the quests", setting("tracker", "background"),
+        "A dark background that makes the quests easier to read. Only out of combat, unless the next option is on.")
+    p:Slider("Background opacity", 0.1, 1, 0.05, setting("tracker", "backgroundAlpha"), "%.2f")
+    p:Check("Keep the background in combat", setting("tracker", "backgroundCombat"))
+    p:Check("Hide the tracker in combat", setting("tracker", "hideInCombat"),
+        "Hidden as soon as combat starts and back when it ends.")
     p:Button("Reset position", function()
         ns.db.tracker.point = { "TOPRIGHT", "UIParent", "TOPRIGHT", -90, -240 }
         ReloadUI()

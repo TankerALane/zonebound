@@ -256,6 +256,21 @@ describe("smoke", function()
         assert.is_true(ns2.Model.byID[101].zones[12].header)
     end)
 
+    it("shows the background only out of combat unless asked", function()
+        assert.is_false(ns.Tracker.UpdateBackground(false))      -- off by default
+        ns.db.tracker.background = true
+        assert.is_true(ns.Tracker.UpdateBackground(false))
+        env.combat = true
+        env.fire("PLAYER_REGEN_DISABLED")
+        assert.is_false(ns.Tracker.UpdateBackground())           -- hidden in combat
+        ns.db.tracker.backgroundCombat = true
+        assert.is_true(ns.Tracker.UpdateBackground())
+        env.combat = false
+        env.fire("PLAYER_REGEN_ENABLED")
+        env.runTimers()
+        assert.equal(0, #env.errors)
+    end)
+
     it("defers layout with item buttons during combat", function()
         env.combat = true
         env.fire("PLAYER_REGEN_DISABLED")

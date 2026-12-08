@@ -636,11 +636,25 @@ local function logTooltip(self)
     GameTooltip:Show()
 end
 
+-- Optional dark background behind the quests, by default only out of combat so the fight
+-- stays clear. A plain texture: shown and hidden freely in combat.
+function Tracker.UpdateBackground(inCombat)
+    if not frame then return end
+    if inCombat == nil then inCombat = InCombatLockdown() or (UnitAffectingCombat and UnitAffectingCombat("player")) end
+    frame.zbShade = frame.zbShade or frame:CreateTexture(nil, "BACKGROUND", nil, -8)
+    frame.zbShade:SetAllPoints()
+    frame.zbShade:SetColorTexture(0, 0, 0, tonumber(opt().backgroundAlpha) or 0.5)
+    local show = opt().background and (opt().backgroundCombat or not inCombat)
+    frame.zbShade:SetShown(show and true or false)
+    return frame.zbShade:IsShown()
+end
+
 function Tracker.ApplySettings()
     if not frame then return end
     W.ApplyFonts()
     frame:SetScale(opt().scale or 1)
     W.Backdrop(frame, "tracker")
+    Tracker.UpdateBackground()
     viewButton:Restyle()
     collapseButton:Restyle()
     sortButton:Restyle()
@@ -857,7 +871,11 @@ function Tracker.Start()
             ns.char.collapsed.__all = zone.instance and true or nil
         end
     end)
-    ns.On("PLAYER_REGEN_ENABLED", function() if Tracker.needLayout then queueRefresh() end end)
+    ns.On("PLAYER_REGEN_ENABLED", function()
+        Tracker.UpdateBackground(false)
+        if Tracker.needLayout then queueRefresh() end
+    end)
+    ns.On("PLAYER_REGEN_DISABLED", function() Tracker.UpdateBackground(true) end)
     ns.On("BAG_UPDATE_DELAYED", queueRefresh)
     Tracker.ApplySettings()
 end

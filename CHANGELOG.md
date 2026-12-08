@@ -5,6 +5,8 @@
 - Available nearby: **Ctrl-click** a quest for a waypoint to its quest giver (Blizzard's map pin, and a TomTom
   arrow when TomTom is installed). **Alt-click** ignores a quest you don't want, so it stops coming up (per
   character); Settings > Tracker > "Bring back ignored quests" undoes it.
+- Tracker: an optional dark background behind the quests, shown out of combat (or always, if you choose), with
+  its own opacity. "Hide the tracker in combat" sits with it under Settings > Tracker > Background and combat.
 
 ## v1.1.0
 
