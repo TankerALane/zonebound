@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.2.4
 
 - Dungeons are recognised by the entrance you walked through (like Fellowship Ledger), so Forever's newer
   dungeons that the game's instance ID doesn't name are still found. Dungeons sharing an entrance (Blackrock
