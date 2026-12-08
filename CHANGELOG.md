@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Available nearby: **Ctrl-click** a quest for a waypoint to its quest giver (Blizzard's map pin, and a TomTom
+  arrow when TomTom is installed). **Alt-click** ignores a quest you don't want, so it stops coming up (per
+  character); Settings > Tracker > "Bring back ignored quests" undoes it.
+
 ## v1.1.0
 
 - Tracker: a new last section, **Available nearby**: quests you can pick up whose quest giver is within 1000 yards

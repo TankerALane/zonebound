@@ -83,6 +83,21 @@ describe("smoke", function()
         ns.db.tracker.availableRange = 200
         assert.are.same({ "Near Yellow", "Near Orange" }, names(ns.Available.Nearby()))
         ns.Tracker.Refresh()                                   -- drawn as the tracker's last section
+        -- Ctrl-click: waypoint (TomTom arrow here; no Blizzard pin in the mock)
+        local q = ns.Available.Nearby()[1]
+        local set
+        env.G.TomTom = { AddWaypoint = function(_, map, x, y, o) set = { map, x, y, o.title } return 1 end,
+            RemoveWaypoint = function() end }
+        local pinned, arrow = ns.Available.Waypoint(q)
+        assert.is_false(pinned); assert.is_true(arrow)
+        assert.equal(1429, set[1]); assert.equal(0.52, set[2]); assert.equal(0.5, set[3])
+        assert.equal("Marshal (Near Yellow)", set[4])
+        -- Alt-click: ignored until brought back
+        ns.Available.Ignore(201, "Near Yellow")
+        assert.are.same({ "Near Orange" }, names(ns.Available.Nearby()))
+        assert.equal(1, ns.Available.IgnoredCount())
+        ns.Available.ClearIgnored()
+        assert.are.same({ "Near Yellow", "Near Orange" }, names(ns.Available.Nearby()))
         ns.db.tracker.availableRange = 10
         assert.are.same({}, names(ns.Available.Nearby()))      -- nothing near: no section
         ns.Tracker.Refresh()

@@ -342,6 +342,8 @@ local function availableTooltip(self)
     local where = a.area and ns.Zones.Name(ns.Zones.Normalize(a.area))
     GameTooltip:AddLine(T.DistanceText(a.distance) .. (where and (" in " .. where) or ""), 0.8, 0.8, 0.8)
     GameTooltip:AddLine("Click: open the map there", 0.6, 0.6, 0.6)
+    GameTooltip:AddLine("Ctrl-click: waypoint to the quest giver", 0.6, 0.6, 0.6)
+    GameTooltip:AddLine("Alt-click: ignore this quest", 0.6, 0.6, 0.6)
     GameTooltip:Show()
 end
 
@@ -362,8 +364,17 @@ local function getAvailableRow()
         r:SetScript("OnEnter", availableTooltip)
         r:SetScript("OnLeave", function() GameTooltip:Hide() end)
         r:SetScript("OnClick", function(self)
-            local m = self.available and self.available.area and ns.Zones.MapForArea(self.available.area)
-            if m and OpenWorldMap then OpenWorldMap(m) end
+            local q = self.available
+            if not q then return end
+            if IsControlKeyDown() then
+                ns.Available.Waypoint(q)
+            elseif IsAltKeyDown() then
+                GameTooltip:Hide()
+                ns.Available.Ignore(q.questID, q.name)
+            else
+                local m = q.area and ns.Zones.MapForArea(q.area)
+                if m and OpenWorldMap then OpenWorldMap(m) end
+            end
         end)
         avRows[usedAv] = r
     end

@@ -236,6 +236,12 @@ local function trackerPage()
         }, key == "trivial" and "Grey quests also need Questie to show them (its own low-level quest setting)."
             or nil, 16)
     end
+    p:Button("Bring back ignored quests", function()
+        local n = ns.Available.IgnoredCount()
+        ns.Available.ClearIgnored()
+        ns.Print(n == 1 and "1 ignored quest is back in Available nearby."
+            or string.format("%d ignored quests are back in Available nearby.", n))
+    end, "Alt-click a quest in Available nearby to ignore it. This shows every ignored quest again.", 220)
     p:Header("All Quests view")
     p:Check("Allow several expanded rows", setting("tracker", "allowMultiExpand"))
     p:Check("\"Open in log\" click expands the row instead", setting("tracker", "expandOnClick"))

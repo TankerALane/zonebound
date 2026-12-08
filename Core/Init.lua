@@ -136,6 +136,7 @@ ns.CHAR_DEFAULTS = {
     custom = {},             -- Custom view: [qid] = true for quests the player picked
     expanded = {},           -- All Quests view: [qid] = true when expanded
     collapsed = {},          -- tracker sections: [sectionKey] = true when collapsed
+    ignoredAvailable = {},   -- Available nearby: [qid] = true for quests the player ignored
     known = {},              -- quest IDs seen in this character's log (new quests arrive collapsed)
 }
 

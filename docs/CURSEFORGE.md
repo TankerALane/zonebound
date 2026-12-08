@@ -30,7 +30,7 @@ Works on **WoW: Forever**. **Questie** (or QuestieDB) is recommended: Zonebound 
 - **Closest first by default**, or sort by level, XP, progress or name; the header button switches between closest first and lowest level in one click. Ready quests sit where their turn-in is, and show how far it is ("120 yd").
 - **Fits its quests by default**, up to the screen edge. Drag its corner to give it any size, and choose which corner it grows from.
 - **Pin** a quest to keep it tracked everywhere.
-- **Available nearby**: quests you can pick up close by (Questie's "!"), nearest first with the distance. Yellow and orange by default; grey, green and red are options.
+- **Available nearby**: quests you can pick up close by (Questie's "!"), nearest first with the distance. Yellow and orange by default; grey, green and red are options. Ctrl-click for a waypoint to the quest giver (map pin, plus a TomTom arrow if you have TomTom); Alt-click to ignore a quest you don't want.
 
 ## The quest log
 
