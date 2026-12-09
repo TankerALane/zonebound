@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.2.0
 
 - New click action **Waypoint**: a map pin (and TomTom arrow, with TomTom) to the quest's nearest unfinished
   objective, or to the turn-in once it's complete. On **Ctrl-Middle-click** by default (only where that click was
