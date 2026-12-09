@@ -92,6 +92,14 @@ describe("smoke", function()
         assert.is_false(pinned); assert.is_true(arrow)
         assert.equal(1429, set[1]); assert.equal(0.52, set[2]); assert.equal(0.5, set[3])
         assert.equal("Marshal (Near Yellow)", set[4])
+        -- the "waypoint" click action: nearest unfinished objective, or the turn-in when complete
+        set = nil
+        ns.Clicks.Run("waypoint", 101, nil, "tracker")
+        assert.equal("Kobold Camp Cleanup (objective)", set[4])
+        assert.equal(1429, set[1]); assert.equal(0.4, set[2]); assert.equal(0.6, set[3])   -- kobolds at 40, 60
+        ns.Clicks.Run("waypoint", 103, nil, "tracker")
+        assert.equal("Report to Gryan (turn-in)", set[4])
+        assert.equal(1453, set[1])                                                          -- Gryan in Stormwind
         -- Alt-click: ignored until brought back
         ns.Available.Ignore(201, "Near Yellow")
         assert.are.same({ "Near Orange" }, names(ns.Available.Nearby()))

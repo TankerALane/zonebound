@@ -303,7 +303,8 @@ end
 local function clicksPage()
     local p = newPage("Click bindings")
     p:Text("What each click does on a quest row, for the tracker and the log separately. Each combination does "
-        .. "exactly one thing; one of them always keeps the context menu, so every action stays reachable.")
+        .. "exactly one thing; one of them always keeps the context menu, so every action stays reachable. "
+        .. "Set a click you don't use to \"None (unbound)\": it does nothing and leaves the Shift list of clicks.")
     local C = ns.Clicks
     local options = {}
     for _, a in ipairs(C.ACTIONS) do options[#options + 1] = { a, C.ACTION_NAMES[a] } end

@@ -61,6 +61,9 @@ Every mouse button and modifier can be set to an action, separately for the trac
 | Alt-Right | Hide row |
 | Middle | Abandon (asks first) |
 | Shift-Middle | Add to / remove from Custom |
+| Ctrl-Middle | Waypoint to the objective (or the turn-in) |
+
+Set any click you don't use to **None** and it leaves the list.
 
 ## Commands
 

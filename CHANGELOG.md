@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- New click action **Waypoint**: a map pin (and TomTom arrow, with TomTom) to the quest's nearest unfinished
+  objective, or to the turn-in once it's complete. On **Ctrl-Middle-click** by default (only where that click was
+  still unbound) and in the quest's right-click menu; bind it to any click in Settings > Click bindings.
+- Click bindings: "None" is now "None (unbound)", and the page says so: a click set to it does nothing and
+  drops out of the Shift list of clicks.
+
 ## v1.1.2
 
 - For other addons: `ZoneboundAPI.GetSelectedQuest()` and `ZoneboundAPI.GetLogFrame()` say which quest the log

@@ -72,7 +72,7 @@ local function worldPoints(points)
     local out = {}
     for _, p in ipairs(points) do
         local c, wx, wy = ns.Zones.ToWorld(p.area, p.x, p.y)
-        if c then out[#out + 1] = { c = c, wx = wx, wy = wy, area = p.area } end
+        if c then out[#out + 1] = { c = c, wx = wx, wy = wy, area = p.area, x = p.x, y = p.y } end
     end
     return out
 end

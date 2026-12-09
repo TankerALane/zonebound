@@ -12,12 +12,13 @@ ns.Clicks = C
 C.BUTTONS = { "LeftButton", "RightButton", "MiddleButton" }
 C.MODIFIERS = { "", "shift", "ctrl", "alt" }
 
-C.ACTIONS = { "open", "share", "untrack", "track", "abandon", "link", "map", "pin", "custom", "hide", "menu", "none" }
+C.ACTIONS = { "open", "share", "untrack", "track", "abandon", "link", "map", "waypoint", "pin", "custom", "hide", "menu",
+    "none" }
 C.ACTION_NAMES = {
     open = "Open in log", share = "Share", untrack = "Untrack", track = "Track", abandon = "Abandon",
     link = "Link in chat", map = "Show on map", pin = "Pin/Unpin", custom = "Add to/Remove from Custom",
-    hide = "Hide row", menu = "Context menu",
-    none = "None",
+    hide = "Hide row", menu = "Context menu", waypoint = "Waypoint (objective / turn-in)",
+    none = "None (unbound)",
 }
 C.BUTTON_NAMES = { LeftButton = "Left", RightButton = "Right", MiddleButton = "Middle" }
 C.MOD_NAMES = { [""] = "", shift = "Shift-", ctrl = "Ctrl-", alt = "Alt-" }
@@ -51,9 +52,10 @@ local DEFAULTS = {
     ["alt-RightButton"] = "hide",
     MiddleButton = "abandon",      -- asks for confirmation first
     ["shift-MiddleButton"] = "custom",
+    ["ctrl-MiddleButton"] = "waypoint",
 }
 
-C.REV = 3 -- bump when DEFAULTS gain a binding that saved tables should pick up
+C.REV = 4 -- bump when DEFAULTS gain a binding that saved tables should pick up
 
 function C.Defaults()
     local t = {}
@@ -79,6 +81,8 @@ function C.Ensure(clicks)
             if (clicks.rev or 1) < 2 and t.MiddleButton == "none" then t.MiddleButton = "abandon" end
             -- rev 3: Shift-Middle became "custom".
             if (clicks.rev or 1) < 3 and t["shift-MiddleButton"] == "none" then t["shift-MiddleButton"] = "custom" end
+            -- rev 4: Ctrl-Middle became "waypoint".
+            if (clicks.rev or 1) < 4 and t["ctrl-MiddleButton"] == "none" then t["ctrl-MiddleButton"] = "waypoint" end
         end
     end
     clicks.rev = C.REV
@@ -204,6 +208,8 @@ function C.Run(action, questID, anchor, where)
         insertLink(ns.QuestAPI.Link(questID, e.title, e.level))
     elseif action == "map" then
         C.ShowOnMap(questID)
+    elseif action == "waypoint" then
+        ns.Available.QuestWaypoint(questID)
     elseif action == "pin" then
         ns.Model.TogglePin(questID)
     elseif action == "custom" then

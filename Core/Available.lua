@@ -117,19 +117,22 @@ function Av.ClearIgnored()
 end
 
 ---------------------------------------------------------------------------
--- Waypoint to a quest giver: Blizzard's map pin (super-tracked) where the client allows it,
--- and a TomTom arrow when TomTom is installed. Returns pinned, arrow.
+-- Waypoints: Blizzard's map pin (super-tracked) where the client allows it, and a TomTom
+-- arrow when TomTom is installed (one Zonebound arrow at a time). Used by Available nearby
+-- (the quest giver) and the "waypoint" click action (objective or turn-in).
 ---------------------------------------------------------------------------
 
 local tomtomUid
 
-function Av.Waypoint(q)
-    local mapID = q and q.area and ns.Zones.MapForArea(q.area, true)
-    if not (mapID and q.x and q.y) then
-        ns.Print("No spot known for that quest giver.")
+-- area + 0-100 coordinates. Returns pinned, arrow.
+function Av.SetWaypoint(area, x100, y100, title)
+    local mapID = area and ns.Zones.MapForArea(area, true)
+    if not (mapID and x100 and y100) then
+        ns.Print("No spot known for " .. (title or "that") .. ".")
         return false, false
     end
-    local x, y, title = q.x / 100, q.y / 100, string.format("%s (%s)", q.giver or "Quest giver", q.name or "quest")
+    local q = { area = area, x = x100, y = y100 }
+    local x, y = x100 / 100, y100 / 100
     local pinned = false
     if C_Map and C_Map.CanSetUserWaypointOnMap and C_Map.SetUserWaypoint and UiMapPoint
         and UiMapPoint.CreateFromCoordinates then
@@ -155,6 +158,33 @@ function Av.Waypoint(q)
     ns.Print(string.format("%s: %s %.1f, %.1f%s", title, ns.Zones.Name(ns.Zones.Normalize(q.area)), q.x, q.y,
         #how > 0 and (" - " .. table.concat(how, " + ") .. " set") or " - couldn't place a waypoint here"))
     return pinned, arrow
+end
+
+-- To an available quest's giver (Ctrl-click in Available nearby).
+function Av.Waypoint(q)
+    if not q then return false, false end
+    return Av.SetWaypoint(q.area, q.x, q.y, string.format("%s (%s)", q.giver or "Quest giver", q.name or "quest"))
+end
+
+-- To a quest in the log: the nearest unfinished objective spot, or the turn-in once it's
+-- complete (the points the log's map shows).
+function Av.QuestWaypoint(questID)
+    local e = ns.Model.byID[questID]
+    if not e then return false, false end
+    local here = ns.Zones.PlayerWorld()
+    local p
+    if here then
+        local _, nearest = Av.Nearest(e.points, here)
+        p = nearest
+    end
+    p = p or (e.mapPoints and e.mapPoints[1])
+    local what = e.complete == 1 and "turn-in" or "objective"
+    local title = string.format("%s (%s)", e.title or ("Quest " .. questID), what)
+    if not p then
+        ns.Print("No " .. what .. " location known for " .. (e.title or "this quest") .. ".")
+        return false, false
+    end
+    return Av.SetWaypoint(p.area, p.x, p.y, title)
 end
 
 -- For the probe: where Questie's list drops out, and the nearest quests whatever their colour.

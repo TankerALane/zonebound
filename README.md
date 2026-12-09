@@ -79,6 +79,7 @@ AddOns > Zonebound.
 | Alt-Right | Hide row |
 | Middle | Abandon (asks first) |
 | Shift-Middle | Add to/Remove from Custom |
+| Ctrl-Middle | Waypoint to the nearest objective, or the turn-in once complete |
 
 ## Minimap / Data Broker
 

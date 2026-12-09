@@ -111,6 +111,8 @@ function Menu.ShowQuest(questID, anchor, where)
         { text = ns.Model.IsCustom(questID) and "Remove from Custom" or "Add to Custom",
             func = function() ns.Clicks.Run("custom", questID, anchor, where) end },
         { text = A.map, func = function() ns.Clicks.Run("map", questID, anchor, where) end },
+        { text = e.complete == 1 and "Waypoint to the turn-in" or "Waypoint to the objective",
+            func = function() ns.Clicks.Run("waypoint", questID, anchor, where) end },
         { text = A.link, func = function() ns.Clicks.Run("link", questID, anchor, where) end },
         { text = A.share, disabled = not ns.QuestAPI.CanShare(questID),
             func = function() ns.Clicks.Run("share", questID, anchor, where) end },
