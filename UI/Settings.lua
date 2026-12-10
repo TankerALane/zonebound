@@ -217,6 +217,9 @@ local function trackerPage()
     p:Header("Rows")
     p:Check("Distance to the turn-in on ready quests", setting("tracker", "readyDistance"),
         "Shows \"120 yd\" on a quest that's ready to turn in, so you can tell how close the turn-in really is.")
+    p:Check("Ready quests' XP on the experience bar", setting("tracker", "xpBarReady"),
+        "A green fill on your experience bar shows how far it would go if you turned in every ready quest in this "
+        .. "zone. A large green + at the end means those turn-ins would level you.")
     p:Check("Objectives of completed quests", setting("tracker", "completedObjectives"))
     p:Check("Quest item buttons", setting("tracker", "itemButtons"))
     p:Check("Show XP", setting("tracker", "showXP"))

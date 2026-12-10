@@ -90,6 +90,7 @@ ns.PROFILE_DEFAULTS = {
         sort = "distance",         -- level | levelDesc | xp | distance | progress | name
         completed = "top",         -- top | bottom | none (closest first always mixes them in)
         readyDistance = true,      -- ready quests show how far their turn-in is
+        xpBarReady = true,         -- green fill on the experience bar: XP of this zone's ready quests
         availableNearby = true,    -- last section: quests to pick up near you (Questie's "!")
         availableRange = 1000,     -- yards to the quest giver
         availableColors = { trivial = false, standard = false, difficult = true, verydifficult = true,
@@ -285,7 +286,7 @@ if type(CreateFrame) == "function" then
 
         -- Start order matters: data first, then behaviour, then UI.
         for _, name in ipairs({ "QuestAPI", "Zones", "QuestieData", "Clicks", "Model", "Takeover", "W",
-            "Tracker", "QuestLog", "MapLog", "Settings", "Broker", "Slash" }) do
+            "Tracker", "QuestLog", "MapLog", "XPBar", "Settings", "Broker", "Slash" }) do
             local m = ns[name]
             if m and m.Start then
                 local ok, err = pcall(m.Start)

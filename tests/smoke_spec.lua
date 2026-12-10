@@ -120,6 +120,28 @@ describe("smoke", function()
         assert.falsy(ns.W.TitleText(ns.Model.byID[101]):find("%+%]"))
     end)
 
+    it("shows ready quests' XP on the experience bar, with + when it levels you", function()
+        local sb = env.G.CreateFrame("StatusBar")
+        env.G.StatusTrackingBarInfo = { BarsEnum = { Experience = 4 } }
+        env.G.StatusTrackingBarManager = { barContainers = { { bars = { { barIndex = 4, StatusBar = sb } } } } }
+        env.G.UnitXP = function() return 1000 end
+        env.G.UnitXPMax = function() return 2000 end
+        env.setZone(1453) -- Stormwind: quest 103 is ready to turn in here
+        env.fire("ZONE_CHANGED_NEW_AREA")
+        env.runTimers()
+        local p = ns.XPBar.Pending()
+        assert.equal(1, p.count)
+        assert.equal(450, p.xp)
+        assert.is_false(p.levels)
+        ns.XPBar.Update()
+        env.G.UnitXP = function() return 1800 end
+        assert.is_true(ns.XPBar.Pending().levels)
+        ns.XPBar.Update()
+        ns.db.tracker.xpBarReady = false
+        ns.XPBar.Update()
+        assert.equal(0, #env.errors)
+    end)
+
     it("counts group members on a quest", function()
         local e = ns.Model.byID[101]
         assert.equal(1, #e.party)

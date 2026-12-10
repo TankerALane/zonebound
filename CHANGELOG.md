@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Ready quests on the experience bar**: a green fill, drawn like the rested fill, shows how far your bar
+  would go if you turned in every ready quest in the current zone. When those turn-ins would level you, a
+  large green **+** sits at the end of the bar. On by default; turn it off in Settings > Tracker > Rows.
+
 ## v1.2.1
 
 - Elite quests show **[11+]** everywhere a level is shown: the tracker, the log, the map's quest list and
