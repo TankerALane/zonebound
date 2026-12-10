@@ -144,7 +144,7 @@ describe("smoke", function()
         assert.equal("Enough to level up, with 250 XP to spare", lines[3])
         ns.XPBar.AddTooltip(sb)
         ns.db.tracker.xpBarReady = false
-        ns.XPBar.Update()
+        ns.Settings.Changed("tracker")
         assert.equal(0, #env.errors)
     end)
 

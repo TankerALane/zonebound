@@ -120,6 +120,7 @@ local function build()
     plus:SetText("+")
     plus:SetPoint("LEFT", sb, "RIGHT", -10, 1)
 
+    XPBar.HookTooltip()
     sb:HookScript("OnSizeChanged", function() XPBar.Update() end)
     local hooked = {}
     for _, f in ipairs({ holder, sb }) do
@@ -194,7 +195,7 @@ function XPBar.AddTooltip(owner)
     end)
 end
 
-local function hookTooltip()
+function XPBar.HookTooltip()
     local tip = GameTooltip
     if not tip or not hooksecurefunc then return end
     hooksecurefunc(tip, "Show", function(self) appendLines(self) end)
@@ -275,6 +276,5 @@ function XPBar.Start()
     ns.On("PLAYER_LEVEL_UP", update)
     ns.On("UPDATE_EXHAUSTION", update)
     ns.On("PLAYER_ENTERING_WORLD", update)
-    hookTooltip()
     update()
 end

@@ -21,6 +21,7 @@ local function changed(what)
     ns.Tracker.ApplySettings()
     ns.QuestLog.ApplySettings()
     if ns.Broker then ns.Broker.Apply() end
+    if ns.XPBar then ns.XPBar.Update() end
 end
 SettingsUI.Changed = changed
 SettingsUI.controls = {} -- { label, get, set } of every check, slider and dropdown (tests use it)
