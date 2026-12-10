@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Experience bar: the green fill and its marker now move as soon as a quest is turned in or becomes ready.
+  They only redrew when your XP changed, so after a turn-in they could stay one quest too far.
+
 ## v1.3.0
 
 - **Ready quests on the experience bar**: a green fill, drawn like the rested fill, shows how far your bar

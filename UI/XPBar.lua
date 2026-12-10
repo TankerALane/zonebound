@@ -300,7 +300,7 @@ end
 
 function XPBar.Start()
     local function update() ns.Throttle("xpbar", 0.2, XPBar.Update) end
-    ns.On("MODEL_UPDATED", update)
+    ns.Listen("MODEL_UPDATED", update)   -- Zonebound message, not a game event
     ns.On("PLAYER_XP_UPDATE", update)
     ns.On("PLAYER_LEVEL_UP", update)
     ns.On("UPDATE_EXHAUSTION", update)

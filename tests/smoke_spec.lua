@@ -145,6 +145,13 @@ describe("smoke", function()
         ns.XPBar.AddTooltip(sb)
         ns.db.tracker.xpBarReady = false
         ns.Settings.Changed("tracker")
+        -- a quest list change alone (no XP change) redraws the bar
+        local real, calls = ns.XPBar.Update, 0
+        ns.XPBar.Update = function() calls = calls + 1 end
+        ns.Fire("MODEL_UPDATED")
+        env.runTimers()
+        ns.XPBar.Update = real
+        assert.equal(1, calls)
         assert.equal(0, #env.errors)
     end)
 
