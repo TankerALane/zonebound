@@ -150,6 +150,12 @@ end
 -- its end, each time it is filled while the mouse is over the bar. If Blizzard shows none, one
 -- is shown in the same place, in the same style, with just the experience heading and the lines.
 local added, adding = false, false
+local shrunk = {} -- tooltip lines set to the small font: { [fontString] = font it had }
+
+local function restoreFonts()
+    for fs, font in pairs(shrunk) do fs:SetFontObject(font) end
+    shrunk = {}
+end
 
 local function overBar()
     return (statusBar and statusBar.IsMouseOver and statusBar:IsMouseOver())
@@ -162,16 +168,19 @@ local function appendLines(tip)
     local p = XPBar.Pending()
     if p.xp <= 0 or p.max <= 0 then return end
     adding = true
-    tip:AddLine(" ")
-    if ownTip then -- Blizzard's own tooltip already says these
-        tip:AddLine(XPBar.CurrentLine(p), 1, 1, 1)
-        local rested = GetXPExhaustion and GetXPExhaustion()
-        if rested and rested > 0 then
-            tip:AddLine(string.format("Rested: %s XP", num(rested)), 0.25, 0.5, 1)
+    -- Styled like Blizzard's rest section: a yellow heading ("Normal"), then the details, here
+    -- in green and in the tooltip's smaller font.
+    local heading, details = XPBar.TooltipLines(p)
+    tip:AddLine(heading, 1, 0.82, 0)
+    local c = XPBar.COLOR
+    for _, line in ipairs(details) do
+        tip:AddLine(line, c[1], c[2], c[3])
+        local fs = tip.GetName and tip:GetName() and _G[tip:GetName() .. "TextLeft" .. tip:NumLines()]
+        if fs and fs.SetFontObject and GameTooltipTextSmall then
+            if not shrunk[fs] then shrunk[fs] = fs:GetFontObject() or GameTooltipText end
+            fs:SetFontObject(GameTooltipTextSmall)
         end
     end
-    local c = XPBar.COLOR
-    for _, line in ipairs(XPBar.TooltipLines(p)) do tip:AddLine(line, c[1], c[2], c[3]) end
     added = true
     tip:Show() -- resize to the new lines
     adding = false
@@ -195,7 +204,7 @@ function XPBar.AddTooltip(owner)
             tip:SetOwner(owner, "ANCHOR_TOP")
         end
         ownTip = true
-        tip:SetText(XPBar.ExperienceLabel(), 1, 1, 1)
+        tip:SetText(XPBar.CurrentLine(XPBar.Pending()), 1, 1, 1) -- Blizzard's first line
         tip:Show()
         appendLines(tip)
     end)
@@ -206,28 +215,40 @@ function XPBar.HookTooltip()
     if not tip or not hooksecurefunc then return end
     hooksecurefunc(tip, "Show", function(self) appendLines(self) end)
     for _, m in ipairs({ "ClearLines", "SetText" }) do
-        if tip[m] then hooksecurefunc(tip, m, function() if not adding then added = false end end) end
+        if tip[m] then
+            hooksecurefunc(tip, m, function()
+                if not adding then
+                    added = false
+                    restoreFonts()
+                end
+            end)
+        end
     end
-    tip:HookScript("OnHide", function() added = false end)
+    tip:HookScript("OnHide", function()
+        added = false
+        restoreFonts()
+    end)
 end
 
 function XPBar.ExperienceLabel()
     return _G.XP or "Experience"
 end
 
-function XPBar.CurrentLine(p)
-    return string.format("Current: %s / %s XP (%d%%)", num(p.cur), num(p.max), math.floor(p.cur / p.max * 100 + 0.5))
+local function percent(n, max)
+    return string.format("( %d%%)", math.floor(n / max * 100 + 0.5)) -- as Blizzard writes it
 end
 
+-- Blizzard's first line: "14,829 / 71,600 ( 21%)".
+function XPBar.CurrentLine(p)
+    return string.format("%s / %s %s", num(p.cur), num(p.max), percent(p.cur, p.max))
+end
+
+-- The heading and the detail lines added to the tooltip.
 function XPBar.TooltipLines(p)
     local after = p.cur + p.xp
-    local lines = {
-        string.format("Ready to turn in here (%d): +%s XP", p.count, num(p.xp)),
-        string.format("After turning them in: %s / %s XP (%d%%)", num(after), num(p.max),
-            math.floor(after / p.max * 100 + 0.5)),
-    }
-    if p.levels then lines[#lines + 1] = string.format("Enough to level up, with %s XP to spare", num(after - p.max)) end
-    return lines
+    local details = { string.format("+%s XP: %s / %s %s", num(p.xp), num(after), num(p.max), percent(after, p.max)) }
+    if p.levels then details[2] = string.format("Enough to level up, with %s XP to spare", num(after - p.max)) end
+    return string.format("Ready to turn in here (%d)", p.count), details
 end
 
 function XPBar.Update()
