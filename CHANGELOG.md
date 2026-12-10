@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Waypoints (Ctrl-click in Available nearby, the Waypoint click action): with TomTom, only a TomTom arrow;
+  without it, Blizzard's map pin. Before, both were set.
+
 ## v1.4.0
 
 - Dungeon quests show **[40D]** and raid quests **[60R]** everywhere a level is shown (tracker, log, map quest

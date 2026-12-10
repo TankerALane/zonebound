@@ -14,7 +14,7 @@ pins stay with Questie or the built-in map: Zonebound is just a better log.
 
 - **On-screen tracker** with sections: **Here** (quests you can progress or hand in right
   now), **This zone**, **Pinned**, optional **Nearby**, and **Dungeon** (inside an instance,
-  only that instance's quests). Level tag, difficulty color, objectives with counts, a
+  only that instance's quests). Level tag ([11+] elite, [40D] dungeon, [60R] raid), difficulty color, objectives with counts, a
   "Ready to turn in" glow with the distance to the turn-in, quest item buttons, optional XP.
   Sorted closest first by default (ready quests by their turn-in); also by level, XP, progress
   or name. The XP of this zone's ready quests shows as a green fill on the experience bar, with a
@@ -30,7 +30,7 @@ pins stay with Questie or the built-in map: Zonebound is just a better log.
   Pin a quest to keep it tracked everywhere.
 - **Available nearby**: the tracker's last section lists quests you can pick up whose quest
   giver is within 1000 yards (Questie's "!"), nearest first. Yellow and orange by default.
-  Ctrl-click: waypoint to the giver (map pin, plus TomTom's arrow). Alt-click: ignore the quest.
+  Ctrl-click: waypoint to the giver (TomTom's arrow with TomTom, otherwise a map pin). Alt-click: ignore the quest.
 - **Quest log window** (replaces L): your zone's quests or all quests, search, full text,
   objectives, rewards, and which zones the quest belongs to and why. Share, Abandon,
   Track, Pin and Show on map buttons, plus a button back to Blizzard's log. "Abandon all"

@@ -133,8 +133,17 @@ function Av.SetWaypoint(area, x100, y100, title)
     end
     local q = { area = area, x = x100, y = y100 }
     local x, y = x100 / 100, y100 / 100
+    -- With TomTom: only its arrow. Without it (or if it refuses): Blizzard's map pin.
+    local arrow = false
+    local tomtom = rawget(_G, "TomTom")
+    if type(tomtom) == "table" and type(tomtom.AddWaypoint) == "function" then
+        if tomtomUid and type(tomtom.RemoveWaypoint) == "function" then pcall(tomtom.RemoveWaypoint, tomtom, tomtomUid) end
+        local ok, uid = pcall(tomtom.AddWaypoint, tomtom, mapID, x, y,
+            { title = title, from = "Zonebound", persistent = false, crazy = true, silent = true })
+        if ok then tomtomUid, arrow = uid, true end
+    end
     local pinned = false
-    if C_Map and C_Map.CanSetUserWaypointOnMap and C_Map.SetUserWaypoint and UiMapPoint
+    if not arrow and C_Map and C_Map.CanSetUserWaypointOnMap and C_Map.SetUserWaypoint and UiMapPoint
         and UiMapPoint.CreateFromCoordinates then
         local okCan, can = pcall(C_Map.CanSetUserWaypointOnMap, mapID)
         if okCan and can then
@@ -143,14 +152,6 @@ function Av.SetWaypoint(area, x100, y100, title)
                 pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, true)
             end
         end
-    end
-    local arrow = false
-    local tomtom = rawget(_G, "TomTom")
-    if type(tomtom) == "table" and type(tomtom.AddWaypoint) == "function" then
-        if tomtomUid and type(tomtom.RemoveWaypoint) == "function" then pcall(tomtom.RemoveWaypoint, tomtom, tomtomUid) end
-        local ok, uid = pcall(tomtom.AddWaypoint, tomtom, mapID, x, y,
-            { title = title, from = "Zonebound", persistent = false, crazy = true, silent = true })
-        if ok then tomtomUid, arrow = uid, true end
     end
     local how = {}
     if pinned then how[#how + 1] = "map pin" end

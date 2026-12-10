@@ -83,13 +83,20 @@ describe("smoke", function()
         ns.db.tracker.availableRange = 200
         assert.are.same({ "Near Yellow", "Near Orange" }, names(ns.Available.Nearby()))
         ns.Tracker.Refresh()                                   -- drawn as the tracker's last section
-        -- Ctrl-click: waypoint (TomTom arrow here; no Blizzard pin in the mock)
+        -- Ctrl-click: waypoint. Without TomTom: Blizzard's map pin.
         local q = ns.Available.Nearby()[1]
+        local pins = 0
+        env.G.C_Map.CanSetUserWaypointOnMap = function() return true end
+        env.G.C_Map.SetUserWaypoint = function() pins = pins + 1 end
+        env.G.UiMapPoint = { CreateFromCoordinates = function(m, x, y) return { m, x, y } end }
+        local pinned0, arrow0 = ns.Available.Waypoint(q)
+        assert.is_true(pinned0); assert.is_false(arrow0); assert.equal(1, pins)
+        -- With TomTom: only its arrow, no Blizzard pin.
         local set
         env.G.TomTom = { AddWaypoint = function(_, map, x, y, o) set = { map, x, y, o.title } return 1 end,
             RemoveWaypoint = function() end }
         local pinned, arrow = ns.Available.Waypoint(q)
-        assert.is_false(pinned); assert.is_true(arrow)
+        assert.is_false(pinned); assert.is_true(arrow); assert.equal(1, pins)
         assert.equal(1429, set[1]); assert.equal(0.52, set[2]); assert.equal(0.5, set[3])
         assert.equal("Marshal (Near Yellow)", set[4])
         -- the "waypoint" click action: nearest unfinished objective, or the turn-in when complete
