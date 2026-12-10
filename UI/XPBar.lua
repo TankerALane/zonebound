@@ -151,6 +151,11 @@ local function appendLines(tip)
     if p.xp <= 0 or p.max <= 0 then return end
     adding = true
     tip:AddLine(" ")
+    tip:AddLine(XPBar.CurrentLine(p), 1, 1, 1)
+    local rested = ownTip and GetXPExhaustion and GetXPExhaustion()
+    if rested and rested > 0 then
+        tip:AddLine(string.format("Rested: %s XP", num(rested)), 0.25, 0.5, 1)
+    end
     local c = XPBar.COLOR
     for _, line in ipairs(XPBar.TooltipLines(p)) do tip:AddLine(line, c[1], c[2], c[3]) end
     added = true
@@ -194,6 +199,10 @@ end
 
 function XPBar.ExperienceLabel()
     return _G.XP or "Experience"
+end
+
+function XPBar.CurrentLine(p)
+    return string.format("Current: %s / %s XP (%d%%)", num(p.cur), num(p.max), math.floor(p.cur / p.max * 100 + 0.5))
 end
 
 function XPBar.TooltipLines(p)
