@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.2.1
 
 - Elite quests show **[11+]** everywhere a level is shown: the tracker, the log, the map's quest list and
   Available nearby, plus "Elite" in the log's details. Uses Questie's tags when Questie is loaded (it marks
