@@ -118,7 +118,6 @@ local function build()
     plus = overlay:CreateFontString(nil, "OVERLAY")
     plus:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", 26, "THICKOUTLINE")
     plus:SetText("+")
-    plus:SetPoint("LEFT", sb, "RIGHT", -10, 1)
 
     XPBar.HookTooltip()
     sb:HookScript("OnSizeChanged", function() XPBar.Update() end)
@@ -281,6 +280,18 @@ function XPBar.Update()
     flag:SetVertexColor(c[1], c[2], c[3], 1)
     flag:SetShown(not p.levels)
     plus:SetTextColor(c[1], c[2], c[3])
+    if p.levels then
+        -- Just outside the bar: past the outermost of its frames that ends near the fill's end
+        -- (Blizzard's border sits a few pixels beyond the StatusBar).
+        local edge, right = statusBar, statusBar:GetRight()
+        local parent = holder and holder.GetParent and holder:GetParent()
+        for _, f in ipairs({ holder, parent }) do
+            local r = f and f.GetRight and f:GetRight()
+            if r and right and r > right and r - right <= 24 then edge, right = f, r end
+        end
+        plus:ClearAllPoints()
+        plus:SetPoint("LEFT", edge, "RIGHT", 2, 1)
+    end
     plus:SetShown(p.levels)
     overlay:Show()
 end

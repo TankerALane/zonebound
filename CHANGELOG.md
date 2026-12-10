@@ -8,6 +8,7 @@
   without it, Blizzard's map pin. Before, both were set.
 - Available nearby: the range is now 750 yards by default (it was 1000), and the slider goes from 250 to
   1500 yards in steps of 50. A range left on the old default moves to 750 once.
+- Experience bar: the level-up **+** now sits just outside the right end of the bar instead of over it.
 
 ## v1.4.0
 
@@ -24,7 +25,7 @@
 
 - **Ready quests on the experience bar**: a green fill, drawn like the rested fill, shows how far your bar
   would go if you turned in every ready quest in the current zone. When those turn-ins would level you, a
-  large green **+** sits at the end of the bar; otherwise a green end marker like the rested one, with a small
+  large green **+** sits just past the end of the bar; otherwise a green end marker like the rested one, with a small
   turn-in **?** above it, shows where it stops. Hover the bar: Blizzard's tooltip gains "Ready to turn in here"
   with the XP and where it takes you. On by default; turn it off in Settings > Tracker > Rows.
 
