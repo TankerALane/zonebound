@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.4.0
 
 - Dungeon quests show **[40D]** and raid quests **[60R]** everywhere a level is shown (tracker, log, map quest
   list, Available nearby), and "Dungeon" or "Raid" in the log's details, like elite quests show [11+]. Uses Questie's tags when Questie is
