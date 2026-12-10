@@ -190,6 +190,18 @@ function QD.QuestXP(questID)
     return ok2 and type(xp) == "number" and xp > 0 and xp or nil
 end
 
+-- Questie's quest tag (1 = Elite, 81 = Dungeon, 62 = Raid, ...), which applies its own
+-- corrections for quests the game tags wrongly or not at all. nil without Questie, before
+-- it has loaded its corrections, or when the quest has no tag.
+function QD.QuestieTag(questID)
+    local loader = _G.QuestieLoader
+    if not questID or type(loader) ~= "table" or type(loader.ImportModule) ~= "function" then return nil end
+    local ok, db = pcall(loader.ImportModule, loader, "QuestieDB")
+    if not ok or type(db) ~= "table" or type(db.GetQuestTagInfo) ~= "function" then return nil end
+    local ok2, tagID = pcall(db.GetQuestTagInfo, questID)
+    return ok2 and type(tagID) == "number" and tagID or nil
+end
+
 -- The quests Questie shows as available ("!" on its map): its AvailableQuests module's set
 -- { [questID] = true }, when Questie itself is loaded. nil otherwise.
 function QD.QuestieAvailable()

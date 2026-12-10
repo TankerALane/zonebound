@@ -273,8 +273,7 @@ end
 function W.TitleText(e, withLevel)
     local title = e.title or ("Quest " .. e.questID)
     if withLevel ~= false then
-        local tag = e.suggestedGroup and e.suggestedGroup > 1 and "+" or ""
-        title = string.format("[%d%s] %s", e.level or 0, tag, title)
+        title = ns.QuestAPI.LevelTag(e.level, e.questID, e.suggestedGroup) .. " " .. title
     end
     -- Group members also on the quest, as Blizzard's log shows it: "[2] [30] Title".
     if e.party and #e.party > 0 and ns.db.general.partyCount ~= false then

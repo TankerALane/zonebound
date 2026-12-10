@@ -100,7 +100,8 @@ function Q.GetQuests()
     elseif family == "classic" then
         local n = call("GetNumQuestLogEntries") or 0
         for i = 1, n do
-            local title, level, _, isHeader, isCollapsed, isComplete, frequency, questID = call("GetQuestLogTitle", i)
+            local title, level, suggestedGroup, isHeader, isCollapsed, isComplete, frequency, questID =
+                call("GetQuestLogTitle", i)
             if isHeader then
                 header = title
                 if isCollapsed then collapsed = collapsed + 1 end
@@ -108,12 +109,36 @@ function Q.GetQuests()
                 out[#out + 1] = {
                     questID = questID, title = title, level = level or 0, header = header,
                     complete = isComplete == 1 and 1 or isComplete == -1 and -1 or 0, logIndex = i,
-                    frequency = frequency,
+                    frequency = frequency, suggestedGroup = suggestedGroup,
                 }
             end
         end
     end
     return out, collapsed
+end
+
+-- Elite: Questie's tag first (it corrects quests the game leaves untagged, such as Threat
+-- from Below), then the game's tag (1 = Elite / Group), then a suggested group size above 1.
+local TAG_ELITE = 1
+function Q.IsElite(questID, suggestedGroup)
+    if type(suggestedGroup) == "number" and suggestedGroup > 1 then return true end
+    if not questID then return false end
+    local tag = ns.QuestieData and ns.QuestieData.QuestieTag(questID)
+    if not tag then
+        local info = call("C_QuestLog.GetQuestTagInfo", questID)
+        if type(info) == "table" then
+            tag = info.tagID
+            if info.isElite == true then return true end
+        elseif not resolve("C_QuestLog.GetQuestTagInfo") then
+            tag = call("GetQuestTagInfo", questID)
+        end
+    end
+    return tag == TAG_ELITE
+end
+
+-- "[11]" or "[11+]" for elite quests.
+function Q.LevelTag(level, questID, suggestedGroup)
+    return string.format("[%d%s]", level or 0, Q.IsElite(questID, suggestedGroup) and "+" or "")
 end
 
 function Q.LogIndex(questID)

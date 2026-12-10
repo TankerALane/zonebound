@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Elite quests show **[11+]** everywhere a level is shown: the tracker, the log, the map's quest list and
+  Available nearby, plus "Elite" in the log's details. Uses Questie's tags when Questie is loaded (it marks
+  quests the game leaves untagged, such as Threat from Below), then the game's own tag and group size.
+
 ## v1.2.0
 
 - New click action **Waypoint**: a map pin (and TomTom arrow, with TomTom) to the quest's nearest unfinished

@@ -502,7 +502,9 @@ local function drawDetails()
     local function p(t) out[#out + 1] = t end
     if e.complete == 1 then p(S.Wrap(W.Color("ready"), "Ready to turn in")) end
     if e.complete == -1 then p("|cffff4040Failed|r") end
-    p(string.format("Level %d%s", e.level or 0, e.xp and ("   " .. e.xp .. " XP") or ""))
+    p(string.format("Level %d%s%s", e.level or 0,
+        ns.QuestAPI.IsElite(e.questID, e.suggestedGroup) and " |cffff9020Elite|r" or "",
+        e.xp and ("   " .. e.xp .. " XP") or ""))
 
     local zoneLines = {}
     for _, key in ipairs(ns.Model.ZoneList(e)) do

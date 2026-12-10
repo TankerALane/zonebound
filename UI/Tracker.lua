@@ -336,7 +336,7 @@ local function availableTooltip(self)
     if not a then return end
     GameTooltip:SetOwner(self, "ANCHOR_LEFT")
     local c = T.DIFFICULTY_COLORS[a.difficulty] or T.DIFFICULTY_COLORS.difficult
-    GameTooltip:SetText(string.format("[%d] %s", a.level or 0, a.name or "?"), c[1], c[2], c[3])
+    GameTooltip:SetText(ns.QuestAPI.LevelTag(a.level, a.questID) .. " " .. (a.name or "?"), c[1], c[2], c[3])
     GameTooltip:AddLine("Available to pick up", 1, 0.82, 0)
     if a.giver then GameTooltip:AddLine("From: " .. a.giver, 1, 1, 1) end
     local where = a.area and ns.Zones.Name(ns.Zones.Normalize(a.area))
@@ -397,7 +397,7 @@ local function drawAvailable(y, width)
         r:SetSize(width, lineHeight() + 2)
         r.hl:SetColorTexture(a[1], a[2], a[3], 0.12)
         local c = T.DIFFICULTY_COLORS[q.difficulty] or T.DIFFICULTY_COLORS.difficult
-        r.title:SetText(string.format("[%d] %s", q.level or 0, q.name or "?"))
+        r.title:SetText(ns.QuestAPI.LevelTag(q.level, q.questID) .. " " .. (q.name or "?"))
         r.title:SetTextColor(c[1], c[2], c[3])
         r.right:SetText(T.DistanceText(q.distance))
         W.SetRole(r.right, "muted")

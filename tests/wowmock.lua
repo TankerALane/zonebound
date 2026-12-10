@@ -351,6 +351,10 @@ function wow.new(opts)
         G.Questie = { db = { profile = { trackerEnabled = true } } }
         G.QuestieLoader = { ImportModule = function(_, name)
             if name == "QuestieTracker" then return { Update = function() end } end
+            if name == "QuestieDB" then
+                -- Questie's tags include its corrections (102 stands in for Threat from Below)
+                return { GetQuestTagInfo = function(id) if id == 102 then return 1, "Elite" end end }
+            end
             if name == "QuestXP" then return { GetQuestLogRewardXP = function() return 300 end } end
             if name == "AvailableQuests" then
                 return { __availableQuests = { [101] = true, [201] = true, [202] = true, [203] = true, [204] = true,

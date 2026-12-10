@@ -112,6 +112,14 @@ describe("smoke", function()
         assert.equal(0, #env.errors)
     end)
 
+    it("marks elite quests [level+]", function()
+        assert.equal("[10+]", ns.QuestAPI.LevelTag(10, 102))                -- Questie's tag
+        assert.equal("[10]", ns.QuestAPI.LevelTag(10, 101))
+        assert.equal("[10+]", ns.QuestAPI.LevelTag(10, 101, 3))             -- suggested group
+        assert.truthy(ns.W.TitleText(ns.Model.byID[102]):find("%[%d+%+%]"))
+        assert.falsy(ns.W.TitleText(ns.Model.byID[101]):find("%+%]"))
+    end)
+
     it("counts group members on a quest", function()
         local e = ns.Model.byID[101]
         assert.equal(1, #e.party)

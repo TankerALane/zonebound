@@ -39,8 +39,7 @@ local function titleButtons()
 end
 
 local function levelTag(e)
-    local tag = e.suggestedGroup and e.suggestedGroup > 1 and "+" or ""
-    return string.format("[%d%s] ", e.level or 0, tag)
+    return ns.QuestAPI.LevelTag(e.level, e.questID, e.suggestedGroup) .. " "
 end
 
 local function suffix(e)
