@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.4.1
 
 - New icon: the Zonebound logo (compass and belt) on the minimap button, in settings and in the AddOns list,
   in place of the placeholder.
