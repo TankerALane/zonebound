@@ -1,12 +1,12 @@
 # Changelog
 
-## Unreleased
+## v1.3.0
 
 - **Ready quests on the experience bar**: a green fill, drawn like the rested fill, shows how far your bar
   would go if you turned in every ready quest in the current zone. When those turn-ins would level you, a
-  large green **+** sits at the end of the bar; otherwise a green end marker like the rested one shows where
-  it stops. Hover the bar: its tooltip gains "Ready to turn in here" with the XP and where it takes you. On by default;
-  turn it off in Settings > Tracker > Rows.
+  large green **+** sits at the end of the bar; otherwise a green end marker like the rested one, with a small
+  turn-in **?** above it, shows where it stops. Hover the bar: Blizzard's tooltip gains "Ready to turn in here"
+  with the XP and where it takes you. On by default; turn it off in Settings > Tracker > Rows.
 
 ## v1.2.1
 
