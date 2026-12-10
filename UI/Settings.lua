@@ -229,7 +229,7 @@ local function trackerPage()
     p:Check("Show quests to pick up nearby", setting("tracker", "availableNearby"),
         "A last section with the quests Questie shows as available (\"!\") whose quest giver is in range, nearest "
             .. "first. It only appears when one is near. Needs Questie.")
-    p:Slider("Range (yards)", 200, 3000, 100, setting("tracker", "availableRange"))
+    p:Slider("Range (yards)", 250, 1500, 50, setting("tracker", "availableRange"))
     for _, key in ipairs(ns.Available.COLORS) do
         p:Check(ns.Available.COLOR_NAMES[key] .. " quests", {
             get = function() return ns.Available.Colors(ns.db.tracker)[key] end,

@@ -71,7 +71,7 @@ local function report()
     local avail = ns.QuestieData.QuestieAvailable()
     local near = ns.Available.Nearby()
     line("available nearby:", avail and string.format("Questie lists %d, %d within %d yd (shown: %s)",
-        ns.util.Count(avail), #near, tonumber(ns.db.tracker.availableRange) or 1000,
+        ns.util.Count(avail), #near, tonumber(ns.db.tracker.availableRange) or 750,
         near[1] and (near[1].name .. " " .. ns.Tracking.DistanceText(near[1].distance)) or "none")
         or "Questie's available list not found")
     local ex = ns.Available.Explain()

@@ -58,7 +58,7 @@ function Av.Nearby(here, available, o)
     available = available or ns.QuestieData.QuestieAvailable()
     here = here or ns.Zones.PlayerWorld()
     if not (available and here) then return {} end
-    local range = tonumber(o.availableRange) or 1000
+    local range = tonumber(o.availableRange) or 750
     local colors = Av.Colors(o)
     local Q = ns.QuestAPI
     local playerLevel, green = Q.PlayerLevel(), Q.GreenRange()

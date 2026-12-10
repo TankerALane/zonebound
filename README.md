@@ -29,7 +29,7 @@ pins stay with Questie or the built-in map: Zonebound is just a better log.
   and it stays untracked next time you come back; quests you picked up elsewhere are added.
   Pin a quest to keep it tracked everywhere.
 - **Available nearby**: the tracker's last section lists quests you can pick up whose quest
-  giver is within 1000 yards (Questie's "!"), nearest first. Yellow and orange by default.
+  giver is within 750 yards (Questie's "!"; 250 to 1500 in Settings), nearest first. Yellow and orange by default.
   Ctrl-click: waypoint to the giver (TomTom's arrow with TomTom, otherwise a map pin). Alt-click: ignore the quest.
 - **Quest log window** (replaces L): your zone's quests or all quests, search, full text,
   objectives, rewards, and which zones the quest belongs to and why. Share, Abandon,

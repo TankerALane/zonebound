@@ -31,4 +31,15 @@ describe("Init", function()
         db.profiles.A.tracker.sort = "level"                         -- picked again afterwards: stays
         assert.equal("level", ns.EnsureProfile(db, "A").tracker.sort)
     end)
+
+    it("moves Available nearby's old 1000 yd default to 750 once, and keeps the range 250 to 1500", function()
+        local db = ns.Migrate({ profiles = { A = { tracker = { availableRange = 1000 } },
+            B = { tracker = { availableRange = 3000 } }, C = { tracker = { availableRange = 400 } } } })
+        assert.equal(750, ns.EnsureProfile(db, "A").tracker.availableRange)
+        assert.equal(1500, ns.EnsureProfile(db, "B").tracker.availableRange)
+        assert.equal(400, ns.EnsureProfile(db, "C").tracker.availableRange)
+        assert.equal(750, ns.EnsureProfile(db, "D").tracker.availableRange)   -- new profile
+        db.profiles.A.tracker.availableRange = 1000                           -- picked afterwards: stays
+        assert.equal(1000, ns.EnsureProfile(db, "A").tracker.availableRange)
+    end)
 end)

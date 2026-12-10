@@ -92,7 +92,7 @@ ns.PROFILE_DEFAULTS = {
         readyDistance = true,      -- ready quests show how far their turn-in is
         xpBarReady = true,         -- green fill on the experience bar: XP of this zone's ready quests
         availableNearby = true,    -- last section: quests to pick up near you (Questie's "!")
-        availableRange = 1000,     -- yards to the quest giver
+        availableRange = 750,      -- yards to the quest giver (250 to 1500)
         availableColors = { trivial = false, standard = false, difficult = true, verydifficult = true,
             impossible = false },  -- difficulty colours shown (yellow and orange by default)
         locked = false,
@@ -169,6 +169,14 @@ function ns.EnsureProfile(db, key)
         if p.tracker.sort == "level" then p.tracker.sort = "distance" end
         p.sortRev = 1
     end
+    -- v1.4.1: Available nearby's range became 750 yd by default, 250 to 1500. Move profiles still on
+    -- the old default once, and bring any other value into the new range.
+    if not p.rangeRev then
+        if p.tracker.availableRange == 1000 then p.tracker.availableRange = 750 end
+        p.rangeRev = 1
+    end
+    local range = tonumber(p.tracker.availableRange) or 750
+    p.tracker.availableRange = math.max(250, math.min(1500, range))
     return p
 end
 

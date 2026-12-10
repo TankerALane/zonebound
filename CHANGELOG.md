@@ -6,6 +6,8 @@
   in place of the placeholder.
 - Waypoints (Ctrl-click in Available nearby, the Waypoint click action): with TomTom, only a TomTom arrow;
   without it, Blizzard's map pin. Before, both were set.
+- Available nearby: the range is now 750 yards by default (it was 1000), and the slider goes from 250 to
+  1500 yards in steps of 50. A range left on the old default moves to 750 once.
 
 ## v1.4.0
 
