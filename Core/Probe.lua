@@ -89,6 +89,7 @@ local function report()
             or "?", ns.Tracking.DistanceText(q.distance))
     end
     line("available nearest (any colour):", #closest > 0 and table.concat(closest, "; ") or "none")
+    if ns.XPBar then line("xp bar:", ns.XPBar.Explain()) end
     return out
 end
 

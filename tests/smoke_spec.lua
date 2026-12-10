@@ -137,6 +137,11 @@ describe("smoke", function()
         env.G.UnitXP = function() return 1800 end
         assert.is_true(ns.XPBar.Pending().levels)
         ns.XPBar.Update()
+        local lines = ns.XPBar.TooltipLines(ns.XPBar.Pending())
+        assert.equal("Ready to turn in here (1): +450 XP", lines[1])
+        assert.equal("After turning them in: 2250 / 2000 XP (113%)", lines[2])
+        assert.equal("Enough to level up, with 250 XP to spare", lines[3])
+        ns.XPBar.AddTooltip(sb)
         ns.db.tracker.xpBarReady = false
         ns.XPBar.Update()
         assert.equal(0, #env.errors)

@@ -10,9 +10,11 @@ local XPBar = {}
 ns.XPBar = XPBar
 
 XPBar.COLOR = { 0.25, 1, 0.35 }   -- green, like the tracker's "ready"
-XPBar.ALPHA = 0.55                -- about as see-through as the rested fill
+XPBar.ALPHA = 0.6                 -- on the rested fill's own art (greyed, then tinted green)
+XPBar.FLAT_ALPHA = 0.35           -- on a plain texture when the bar has no rested fill to copy
 
-local overlay, fill, plus, holder, statusBar
+local overlay, fill, marker, plus, holder, statusBar
+local ownTip = false -- the tooltip on the bar is ours (Blizzard showed none)
 
 -- Ready quests in the current zone: total XP, how many, and whether it levels the character.
 function XPBar.Pending()
@@ -50,6 +52,29 @@ local function findBar()
 end
 XPBar.FindBar = findBar
 
+-- Gives dst the look of src: its atlas, or its file and texture coordinates.
+local function copyLook(dst, src)
+    if type(src) ~= "table" or not src.GetTexture then return false end
+    local atlas = src.GetAtlas and src:GetAtlas()
+    if atlas then
+        dst:SetAtlas(atlas)
+        return true
+    end
+    local file = src:GetTexture()
+    if not file then return false end
+    dst:SetTexture(file)
+    if src.GetTexCoord then dst:SetTexCoord(src:GetTexCoord()) end
+    return true
+end
+
+local function find(field)
+    for _, f in ipairs({ holder, statusBar }) do
+        local v = type(f) == "table" and rawget(f, field) or nil
+        if type(v) == "table" then return v end
+    end
+    return nil
+end
+
 local function build()
     if overlay then return true end
     local bar, sb = findBar()
@@ -58,17 +83,91 @@ local function build()
     overlay = CreateFrame("Frame", nil, sb)
     overlay:SetAllPoints(sb)
     overlay:SetFrameLevel((sb:GetFrameLevel() or 1) + 3)
+
+    -- The fill: the rested fill's art, greyed and tinted green; else a see-through flat fill.
     fill = overlay:CreateTexture(nil, "ARTWORK")
-    local tex = sb:GetStatusBarTexture()
-    local file = tex and tex.GetTexture and tex:GetTexture()
-    fill:SetTexture(file or "Interface\\Buttons\\WHITE8x8")
+    fill.copied = copyLook(fill, find("ExhaustionLevelFillBar"))
+    if fill.copied then
+        fill:SetDesaturated(true)
+    else
+        fill:SetTexture("Interface\\Buttons\\WHITE8x8")
+    end
+
+    -- The end marker: the rested tick's art, greyed and tinted green; else a spark.
+    marker = overlay:CreateTexture(nil, "OVERLAY")
+    local tick = find("ExhaustionTick")
+    local tickTex = tick and ((tick.GetNormalTexture and tick:GetNormalTexture()) or rawget(tick, "Normal")
+        or rawget(tick, "Texture"))
+    if copyLook(marker, tickTex) then
+        marker:SetDesaturated(true)
+        local w, h = tick:GetSize()
+        marker:SetSize((w and w > 0) and w or 16, (h and h > 0) and h or 32)
+    else
+        marker:SetTexture("Interface\\CastingBar\\UI-CastingBar-Spark")
+        marker:SetBlendMode("ADD")
+        marker:SetSize(16, math.max((sb:GetHeight() or 10) * 2.5, 24))
+    end
+
     plus = overlay:CreateFontString(nil, "OVERLAY")
     plus:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", 26, "THICKOUTLINE")
     plus:SetText("+")
     plus:SetPoint("LEFT", sb, "RIGHT", -10, 1)
+
     sb:HookScript("OnSizeChanged", function() XPBar.Update() end)
-    if holder ~= sb and holder.HookScript then holder:HookScript("OnShow", function() XPBar.Update() end) end
+    local hooked = {}
+    for _, f in ipairs({ holder, sb }) do
+        if f.HookScript and not hooked[f] then
+            hooked[f] = true
+            f:HookScript("OnShow", function() XPBar.Update() end)
+            f:HookScript("OnEnter", function(self) XPBar.AddTooltip(self) end)
+            f:HookScript("OnLeave", function()
+                if ownTip and GameTooltip:IsShown() then GameTooltip:Hide() end
+                ownTip = false
+            end)
+        end
+    end
     return true
+end
+
+local function num(n)
+    n = math.floor(n + 0.5)
+    return BreakUpLargeNumbers and BreakUpLargeNumbers(n) or tostring(n)
+end
+
+-- Lines added to the experience bar's tooltip (Blizzard's, or our own when it shows none).
+local added
+function XPBar.AddTooltip(owner)
+    if not ns.db or ns.db.tracker.xpBarReady == false then return end
+    local p = XPBar.Pending()
+    if p.xp <= 0 or p.max <= 0 then return end
+    local tip = GameTooltip
+    if tip:IsShown() and added == tip:GetOwner() then return end -- the other hooked frame got here first
+    if not tip:IsShown() then
+        tip:SetOwner(owner, "ANCHOR_TOP")
+        ownTip = true
+        tip:SetText(XPBar.ExperienceLabel(), 1, 1, 1)
+    else
+        tip:AddLine(" ")
+    end
+    local c = XPBar.COLOR
+    for _, line in ipairs(XPBar.TooltipLines(p)) do tip:AddLine(line, c[1], c[2], c[3]) end
+    tip:Show()
+    added = tip:GetOwner()
+end
+
+function XPBar.ExperienceLabel()
+    return _G.XP or "Experience"
+end
+
+function XPBar.TooltipLines(p)
+    local after = p.cur + p.xp
+    local lines = {
+        string.format("Ready to turn in here (%d): +%s XP", p.count, num(p.xp)),
+        string.format("After turning them in: %s / %s XP (%d%%)", num(after), num(p.max),
+            math.floor(after / p.max * 100 + 0.5)),
+    }
+    if p.levels then lines[#lines + 1] = string.format("Enough to level up, with %s XP to spare", num(after - p.max)) end
+    return lines
 end
 
 function XPBar.Update()
@@ -86,14 +185,30 @@ function XPBar.Update()
     local c = XPBar.COLOR
     local share = math.min(p.xp, math.max(p.max - p.cur, 0)) / p.max
     local start = width * math.min(p.cur / p.max, 1)
+    local stop = start + math.max(width * share, 1)
     fill:ClearAllPoints()
     fill:SetPoint("TOPLEFT", statusBar, "TOPLEFT", start, 0)
-    fill:SetPoint("BOTTOMLEFT", statusBar, "BOTTOMLEFT", start, 0)
-    fill:SetWidth(math.max(width * share, 1))
-    fill:SetVertexColor(c[1], c[2], c[3], XPBar.ALPHA)
+    fill:SetPoint("BOTTOMRIGHT", statusBar, "BOTTOMLEFT", stop, 0)
+    fill:SetVertexColor(c[1], c[2], c[3], fill.copied and XPBar.ALPHA or XPBar.FLAT_ALPHA)
+    marker:ClearAllPoints()
+    marker:SetPoint("CENTER", statusBar, "LEFT", stop, 0)
+    marker:SetVertexColor(c[1], c[2], c[3], 1)
+    marker:SetShown(not p.levels)          -- at the end of the bar the + marks it instead
     plus:SetTextColor(c[1], c[2], c[3])
     plus:SetShown(p.levels)
     overlay:Show()
+end
+
+-- For the probe: which bar was found and what art it copied.
+function XPBar.Explain()
+    local bar, sb = findBar()
+    if not bar then return "no experience bar found" end
+    local p = XPBar.Pending()
+    local where = rawget(bar, "barIndex") and "status tracking bar" or "MainMenuExpBar"
+    return string.format("%s (StatusBar %s); fill %s; end marker %s; %d ready here, +%d XP (%d / %d)%s", where,
+        sb ~= bar and "child" or "itself", fill and (fill.copied and "rested art" or "flat") or "not built",
+        marker and (marker:GetTexture() and "shown art" or "?") or "not built", p.count, p.xp, p.cur, p.max,
+        p.levels and ", levels you" or "")
 end
 
 function XPBar.Start()
@@ -103,5 +218,8 @@ function XPBar.Start()
     ns.On("PLAYER_LEVEL_UP", update)
     ns.On("UPDATE_EXHAUSTION", update)
     ns.On("PLAYER_ENTERING_WORLD", update)
+    if GameTooltip and GameTooltip.HookScript then
+        GameTooltip:HookScript("OnHide", function() added = nil end)
+    end
     update()
 end

@@ -4,7 +4,9 @@
 
 - **Ready quests on the experience bar**: a green fill, drawn like the rested fill, shows how far your bar
   would go if you turned in every ready quest in the current zone. When those turn-ins would level you, a
-  large green **+** sits at the end of the bar. On by default; turn it off in Settings > Tracker > Rows.
+  large green **+** sits at the end of the bar; otherwise a green end marker like the rested one shows where
+  it stops. Hover the bar to see the ready XP and where it takes you ("2,250 / 2,000 XP"). On by default;
+  turn it off in Settings > Tracker > Rows.
 
 ## v1.2.1
 

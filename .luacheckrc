@@ -20,7 +20,7 @@ globals = {
 }
 
 read_globals = {
-    "UiMapPoint", "C_SuperTrack", "UnitXP", "UnitXPMax", "STANDARD_TEXT_FONT", "UnitAffectingCombat", "MenuUtil", "Menu",
+    "UiMapPoint", "C_SuperTrack", "UnitXP", "UnitXPMax", "BreakUpLargeNumbers", "STANDARD_TEXT_FONT", "UnitAffectingCombat", "MenuUtil", "Menu",
     "_G", "C_AddOns", "C_Map", "C_QuestLog", "C_Timer", "ChatEdit_InsertLink", "ChatFrame_OpenChat",
     "ClearOverrideBindings", "CreateFrame", "CreateVector2D", "DEFAULT_CHAT_FRAME", "Enum", "GameFontDisable",
     "RAID_CLASS_COLORS", "TooltipUtil", "QUEST_PROGRESS_TOOLTIP_QUEST_ON_QUEST", "GameFontHighlight", "GameFontHighlightSmall", "GameFontNormal", "ChatFontNormal", "GameTooltip", "GetBindingKey",
