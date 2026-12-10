@@ -122,18 +122,22 @@ local function build()
 
     XPBar.HookTooltip()
     sb:HookScript("OnSizeChanged", function() XPBar.Update() end)
-    local hooked = {}
+    if holder.HookScript then holder:HookScript("OnShow", function() XPBar.Update() end) end
+    -- Mouse-over: only on a frame that already has an OnEnter (Blizzard's tooltip lives there).
+    -- Hooking OnEnter turns mouse input on, so hooking the inner StatusBar would catch the
+    -- mouse first and Blizzard's tooltip would never show.
+    local hover
     for _, f in ipairs({ holder, sb }) do
-        if f.HookScript and not hooked[f] then
-            hooked[f] = true
-            f:HookScript("OnShow", function() XPBar.Update() end)
-            f:HookScript("OnEnter", function(self) XPBar.AddTooltip(self) end)
-            f:HookScript("OnLeave", function()
-                if ownTip and GameTooltip:IsShown() then GameTooltip:Hide() end
-                ownTip = false
-            end)
-        end
+        if not hover and f.HookScript and f.GetScript and f:GetScript("OnEnter") then hover = f end
     end
+    if hover then
+        hover:HookScript("OnEnter", function(self) XPBar.AddTooltip(self) end)
+        hover:HookScript("OnLeave", function()
+            if ownTip and GameTooltip:IsShown() then GameTooltip:Hide() end
+            ownTip = false
+        end)
+    end
+    XPBar.hover = hover
     return true
 end
 
@@ -159,10 +163,12 @@ local function appendLines(tip)
     if p.xp <= 0 or p.max <= 0 then return end
     adding = true
     tip:AddLine(" ")
-    tip:AddLine(XPBar.CurrentLine(p), 1, 1, 1)
-    local rested = ownTip and GetXPExhaustion and GetXPExhaustion()
-    if rested and rested > 0 then
-        tip:AddLine(string.format("Rested: %s XP", num(rested)), 0.25, 0.5, 1)
+    if ownTip then -- Blizzard's own tooltip already says these
+        tip:AddLine(XPBar.CurrentLine(p), 1, 1, 1)
+        local rested = GetXPExhaustion and GetXPExhaustion()
+        if rested and rested > 0 then
+            tip:AddLine(string.format("Rested: %s XP", num(rested)), 0.25, 0.5, 1)
+        end
     end
     local c = XPBar.COLOR
     for _, line in ipairs(XPBar.TooltipLines(p)) do tip:AddLine(line, c[1], c[2], c[3]) end
@@ -266,7 +272,8 @@ function XPBar.Explain()
     return string.format("%s (StatusBar %s); fill %s; end marker %s; %d ready here, +%d XP (%d / %d)%s", where,
         sb ~= bar and "child" or "itself", fill and (fill.copied and "rested art" or "flat") or "not built",
         marker and (marker:GetTexture() and "shown art" or "?") or "not built", p.count, p.xp, p.cur, p.max,
-        p.levels and ", levels you" or "")
+        p.levels and ", levels you" or "") .. "; hover hook on "
+        .. (XPBar.hover == nil and "nothing" or XPBar.hover == bar and "the bar" or "its StatusBar")
 end
 
 function XPBar.Start()
