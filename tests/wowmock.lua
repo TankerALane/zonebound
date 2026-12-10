@@ -356,6 +356,7 @@ function wow.new(opts)
                 return { GetQuestTagInfo = function(id)
                     if id == 102 then return 1, "Elite" end
                     if id == 103 then return 81, "Dungeon" end
+                    if id == 104 then return 88, "Raid (10)" end
                 end }
             end
             if name == "QuestXP" then return { GetQuestLogRewardXP = function() return 300 end } end

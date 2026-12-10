@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-- Dungeon quests show **[40D]** everywhere a level is shown (tracker, log, map quest list, Available nearby),
-  and "Dungeon" in the log's details, like elite quests show [11+]. Uses Questie's tags when Questie is
+- Dungeon quests show **[40D]** and raid quests **[60R]** everywhere a level is shown (tracker, log, map quest
+  list, Available nearby), and "Dungeon" or "Raid" in the log's details, like elite quests show [11+]. Uses Questie's tags when Questie is
   loaded (it marks quests the game leaves untagged, such as Ancient Gurubashi Idol), then the game's.
 
 ## v1.3.1

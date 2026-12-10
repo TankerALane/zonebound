@@ -117,10 +117,11 @@ function Q.GetQuests()
     return out, collapsed
 end
 
--- Quest tags (Enum.QuestTag): 1 Elite / Group, 81 Dungeon. Questie's tag first (it corrects
+-- Quest tags (Enum.QuestTag): 1 Elite / Group, 81 Dungeon, 62 Raid (88 / 89: 10 / 25 player). Questie's tag first (it corrects
 -- quests the game tags wrongly or leaves untagged, such as Threat from Below), then the game's.
 local TAG_ELITE, TAG_DUNGEON = 1, 81
-Q.TAG_ELITE, Q.TAG_DUNGEON = TAG_ELITE, TAG_DUNGEON
+local TAG_RAID = { [62] = true, [88] = true, [89] = true }
+Q.TAG_ELITE, Q.TAG_DUNGEON, Q.TAG_RAID = TAG_ELITE, TAG_DUNGEON, TAG_RAID
 
 -- The quest's tag ID (nil: none known), and whether the game flags it elite.
 function Q.Tag(questID)
@@ -137,23 +138,28 @@ function Q.IsDungeon(questID)
     return Q.Tag(questID) == TAG_DUNGEON
 end
 
--- Elite: tagged Elite, or a suggested group size above 1 (dungeon quests say D instead).
+function Q.IsRaid(questID)
+    return TAG_RAID[Q.Tag(questID) or 0] == true
+end
+
+-- Elite: tagged Elite, or a suggested group size above 1 (dungeon and raid quests say D / R).
 function Q.IsElite(questID, suggestedGroup)
     local tag, elite = Q.Tag(questID)
-    if tag == TAG_DUNGEON then return false end
+    if tag == TAG_DUNGEON or TAG_RAID[tag or 0] then return false end
     if type(suggestedGroup) == "number" and suggestedGroup > 1 then return true end
     return tag == TAG_ELITE or elite == true
 end
 
--- What follows the level: "D" for dungeon quests, "+" for elite ones, else nothing.
+-- What follows the level: "D" for dungeon quests, "R" for raid quests, "+" for elite ones.
 function Q.LevelSuffix(questID, suggestedGroup)
     local tag, elite = Q.Tag(questID)
     if tag == TAG_DUNGEON then return "D" end
+    if TAG_RAID[tag or 0] then return "R" end
     if tag == TAG_ELITE or elite == true or (type(suggestedGroup) == "number" and suggestedGroup > 1) then return "+" end
     return ""
 end
 
--- "[11]", "[11+]" for elite quests, "[40D]" for dungeon quests.
+-- "[11]", "[11+]" for elite quests, "[40D]" for dungeon quests, "[60R]" for raid quests.
 function Q.LevelTag(level, questID, suggestedGroup)
     return string.format("[%d%s]", level or 0, Q.LevelSuffix(questID, suggestedGroup))
 end
