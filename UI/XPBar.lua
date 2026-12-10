@@ -179,6 +179,7 @@ local function appendLines(tip)
         if fs and fs.SetFontObject and GameTooltipTextSmall then
             if not shrunk[fs] then shrunk[fs] = fs:GetFontObject() or GameTooltipText end
             fs:SetFontObject(GameTooltipTextSmall)
+            fs:SetTextColor(c[1], c[2], c[3]) -- a font object brings its own colour
         end
     end
     added = true
