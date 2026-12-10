@@ -11,9 +11,10 @@ ns.XPBar = XPBar
 
 XPBar.COLOR = { 0.25, 1, 0.35 }   -- green, like the tracker's "ready"
 XPBar.ALPHA = 0.6                 -- on the rested fill's own art (greyed, then tinted green)
-XPBar.FLAT_ALPHA = 0.35           -- on a plain texture when the bar has no rested fill to copy
+XPBar.FLAT_ALPHA = 0.35
+XPBar.FLAG_SIZE = 14              -- the "?" above the end marker           -- on a plain texture when the bar has no rested fill to copy
 
-local overlay, fill, marker, plus, holder, statusBar
+local overlay, fill, marker, flag, plus, holder, statusBar
 local ownTip = false -- the tooltip on the bar is ours (Blizzard showed none)
 
 -- Ready quests in the current zone: total XP, how many, and whether it levels the character.
@@ -107,6 +108,12 @@ local function build()
         marker:SetBlendMode("ADD")
         marker:SetSize(16, math.max((sb:GetHeight() or 10) * 2.5, 24))
     end
+
+    -- A small turn-in "?" above the end marker, so the spot stands out.
+    flag = overlay:CreateTexture(nil, "OVERLAY")
+    flag:SetTexture("Interface\\GossipFrame\\ActiveQuestIcon")
+    flag:SetDesaturated(true)
+    flag:SetSize(XPBar.FLAG_SIZE, XPBar.FLAG_SIZE)
 
     plus = overlay:CreateFontString(nil, "OVERLAY")
     plus:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", 26, "THICKOUTLINE")
@@ -240,6 +247,10 @@ function XPBar.Update()
     marker:SetPoint("CENTER", statusBar, "LEFT", stop, 0)
     marker:SetVertexColor(c[1], c[2], c[3], 1)
     marker:SetShown(not p.levels)          -- at the end of the bar the + marks it instead
+    flag:ClearAllPoints()
+    flag:SetPoint("BOTTOM", statusBar, "TOPLEFT", stop, 1)
+    flag:SetVertexColor(c[1], c[2], c[3], 1)
+    flag:SetShown(not p.levels)
     plus:SetTextColor(c[1], c[2], c[3])
     plus:SetShown(p.levels)
     overlay:Show()
