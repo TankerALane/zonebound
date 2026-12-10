@@ -11,8 +11,8 @@ ns.XPBar = XPBar
 
 XPBar.COLOR = { 0.25, 1, 0.35 }   -- green, like the tracker's "ready"
 XPBar.ALPHA = 0.6                 -- on the rested fill's own art (greyed, then tinted green)
-XPBar.FLAT_ALPHA = 0.35
-XPBar.FLAG_SIZE = 14              -- the "?" above the end marker           -- on a plain texture when the bar has no rested fill to copy
+XPBar.FLAT_ALPHA = 0.35           -- on a plain texture when the bar has no rested fill to copy
+XPBar.FLAG_SIZE = 14              -- the "?" above the end marker
 
 local overlay, fill, marker, flag, plus, holder, statusBar
 local ownTip = false -- the tooltip on the bar is ours (Blizzard showed none)
