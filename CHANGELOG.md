@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Dungeon quests show **[40D]** everywhere a level is shown (tracker, log, map quest list, Available nearby),
+  and "Dungeon" in the log's details, like elite quests show [11+]. Uses Questie's tags when Questie is
+  loaded (it marks quests the game leaves untagged, such as Ancient Gurubashi Idol), then the game's.
+
 ## v1.3.1
 
 - Experience bar: the green fill and its marker now move as soon as a quest is turned in or becomes ready.

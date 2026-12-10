@@ -503,7 +503,8 @@ local function drawDetails()
     if e.complete == 1 then p(S.Wrap(W.Color("ready"), "Ready to turn in")) end
     if e.complete == -1 then p("|cffff4040Failed|r") end
     p(string.format("Level %d%s%s", e.level or 0,
-        ns.QuestAPI.IsElite(e.questID, e.suggestedGroup) and " |cffff9020Elite|r" or "",
+        ({ D = " |cffff9020Dungeon|r", ["+"] = " |cffff9020Elite|r" })[ns.QuestAPI.LevelSuffix(e.questID,
+            e.suggestedGroup)] or "",
         e.xp and ("   " .. e.xp .. " XP") or ""))
 
     local zoneLines = {}

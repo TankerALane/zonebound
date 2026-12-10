@@ -117,28 +117,45 @@ function Q.GetQuests()
     return out, collapsed
 end
 
--- Elite: Questie's tag first (it corrects quests the game leaves untagged, such as Threat
--- from Below), then the game's tag (1 = Elite / Group), then a suggested group size above 1.
-local TAG_ELITE = 1
-function Q.IsElite(questID, suggestedGroup)
-    if type(suggestedGroup) == "number" and suggestedGroup > 1 then return true end
-    if not questID then return false end
+-- Quest tags (Enum.QuestTag): 1 Elite / Group, 81 Dungeon. Questie's tag first (it corrects
+-- quests the game tags wrongly or leaves untagged, such as Threat from Below), then the game's.
+local TAG_ELITE, TAG_DUNGEON = 1, 81
+Q.TAG_ELITE, Q.TAG_DUNGEON = TAG_ELITE, TAG_DUNGEON
+
+-- The quest's tag ID (nil: none known), and whether the game flags it elite.
+function Q.Tag(questID)
+    if not questID then return nil end
     local tag = ns.QuestieData and ns.QuestieData.QuestieTag(questID)
-    if not tag then
-        local info = call("C_QuestLog.GetQuestTagInfo", questID)
-        if type(info) == "table" then
-            tag = info.tagID
-            if info.isElite == true then return true end
-        elseif not resolve("C_QuestLog.GetQuestTagInfo") then
-            tag = call("GetQuestTagInfo", questID)
-        end
-    end
-    return tag == TAG_ELITE
+    if tag then return tag end
+    local info = call("C_QuestLog.GetQuestTagInfo", questID)
+    if type(info) == "table" then return info.tagID, info.isElite == true end
+    if not resolve("C_QuestLog.GetQuestTagInfo") then return (call("GetQuestTagInfo", questID)) end
+    return nil
 end
 
--- "[11]" or "[11+]" for elite quests.
+function Q.IsDungeon(questID)
+    return Q.Tag(questID) == TAG_DUNGEON
+end
+
+-- Elite: tagged Elite, or a suggested group size above 1 (dungeon quests say D instead).
+function Q.IsElite(questID, suggestedGroup)
+    local tag, elite = Q.Tag(questID)
+    if tag == TAG_DUNGEON then return false end
+    if type(suggestedGroup) == "number" and suggestedGroup > 1 then return true end
+    return tag == TAG_ELITE or elite == true
+end
+
+-- What follows the level: "D" for dungeon quests, "+" for elite ones, else nothing.
+function Q.LevelSuffix(questID, suggestedGroup)
+    local tag, elite = Q.Tag(questID)
+    if tag == TAG_DUNGEON then return "D" end
+    if tag == TAG_ELITE or elite == true or (type(suggestedGroup) == "number" and suggestedGroup > 1) then return "+" end
+    return ""
+end
+
+-- "[11]", "[11+]" for elite quests, "[40D]" for dungeon quests.
 function Q.LevelTag(level, questID, suggestedGroup)
-    return string.format("[%d%s]", level or 0, Q.IsElite(questID, suggestedGroup) and "+" or "")
+    return string.format("[%d%s]", level or 0, Q.LevelSuffix(questID, suggestedGroup))
 end
 
 function Q.LogIndex(questID)

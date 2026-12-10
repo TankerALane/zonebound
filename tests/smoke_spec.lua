@@ -112,10 +112,11 @@ describe("smoke", function()
         assert.equal(0, #env.errors)
     end)
 
-    it("marks elite quests [level+]", function()
+    it("marks elite quests [level+] and dungeon quests [levelD]", function()
         assert.equal("[10+]", ns.QuestAPI.LevelTag(10, 102))                -- Questie's tag
         assert.equal("[10]", ns.QuestAPI.LevelTag(10, 101))
         assert.equal("[10+]", ns.QuestAPI.LevelTag(10, 101, 3))             -- suggested group
+        assert.equal("[40D]", ns.QuestAPI.LevelTag(40, 103, 5))             -- dungeon, even with a group size
         assert.truthy(ns.W.TitleText(ns.Model.byID[102]):find("%[%d+%+%]"))
         assert.falsy(ns.W.TitleText(ns.Model.byID[101]):find("%+%]"))
     end)

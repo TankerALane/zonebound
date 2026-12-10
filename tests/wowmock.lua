@@ -353,7 +353,10 @@ function wow.new(opts)
             if name == "QuestieTracker" then return { Update = function() end } end
             if name == "QuestieDB" then
                 -- Questie's tags include its corrections (102 stands in for Threat from Below)
-                return { GetQuestTagInfo = function(id) if id == 102 then return 1, "Elite" end end }
+                return { GetQuestTagInfo = function(id)
+                    if id == 102 then return 1, "Elite" end
+                    if id == 103 then return 81, "Dungeon" end
+                end }
             end
             if name == "QuestXP" then return { GetQuestLogRewardXP = function() return 300 end } end
             if name == "AvailableQuests" then
