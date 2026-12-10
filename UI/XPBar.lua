@@ -134,25 +134,62 @@ local function num(n)
     return BreakUpLargeNumbers and BreakUpLargeNumbers(n) or tostring(n)
 end
 
--- Lines added to the experience bar's tooltip (Blizzard's, or our own when it shows none).
-local added
-function XPBar.AddTooltip(owner)
+-- The bar's tooltip: Blizzard's own (bottom right of the screen) gets the ready-quest lines at
+-- its end, each time it is filled while the mouse is over the bar. If Blizzard shows none, one
+-- is shown in the same place, in the same style, with just the experience heading and the lines.
+local added, adding = false, false
+
+local function overBar()
+    return (statusBar and statusBar.IsMouseOver and statusBar:IsMouseOver())
+        or (holder and holder.IsMouseOver and holder:IsMouseOver()) or false
+end
+
+local function appendLines(tip)
+    if adding or added or not overBar() then return end
     if not ns.db or ns.db.tracker.xpBarReady == false then return end
     local p = XPBar.Pending()
     if p.xp <= 0 or p.max <= 0 then return end
-    local tip = GameTooltip
-    if tip:IsShown() and added == tip:GetOwner() then return end -- the other hooked frame got here first
-    if not tip:IsShown() then
-        tip:SetOwner(owner, "ANCHOR_TOP")
-        ownTip = true
-        tip:SetText(XPBar.ExperienceLabel(), 1, 1, 1)
-    else
-        tip:AddLine(" ")
-    end
+    adding = true
+    tip:AddLine(" ")
     local c = XPBar.COLOR
     for _, line in ipairs(XPBar.TooltipLines(p)) do tip:AddLine(line, c[1], c[2], c[3]) end
-    tip:Show()
-    added = tip:GetOwner()
+    added = true
+    tip:Show() -- resize to the new lines
+    adding = false
+end
+XPBar.AppendLines = appendLines
+
+function XPBar.AddTooltip(owner)
+    if not ns.db or ns.db.tracker.xpBarReady == false then return end
+    -- Blizzard fills its tooltip in its own OnEnter; check on the next frame whether it did.
+    C_Timer.After(0, function()
+        if not overBar() then return end
+        local tip = GameTooltip
+        if tip:IsShown() then
+            appendLines(tip)
+            return
+        end
+        if XPBar.Pending().xp <= 0 then return end
+        if GameTooltip_SetDefaultAnchor then
+            GameTooltip_SetDefaultAnchor(tip, UIParent)
+        else
+            tip:SetOwner(owner, "ANCHOR_TOP")
+        end
+        ownTip = true
+        tip:SetText(XPBar.ExperienceLabel(), 1, 1, 1)
+        tip:Show()
+        appendLines(tip)
+    end)
+end
+
+local function hookTooltip()
+    local tip = GameTooltip
+    if not tip or not hooksecurefunc then return end
+    hooksecurefunc(tip, "Show", function(self) appendLines(self) end)
+    for _, m in ipairs({ "ClearLines", "SetText" }) do
+        if tip[m] then hooksecurefunc(tip, m, function() if not adding then added = false end end) end
+    end
+    tip:HookScript("OnHide", function() added = false end)
 end
 
 function XPBar.ExperienceLabel()
@@ -218,8 +255,6 @@ function XPBar.Start()
     ns.On("PLAYER_LEVEL_UP", update)
     ns.On("UPDATE_EXHAUSTION", update)
     ns.On("PLAYER_ENTERING_WORLD", update)
-    if GameTooltip and GameTooltip.HookScript then
-        GameTooltip:HookScript("OnHide", function() added = nil end)
-    end
+    hookTooltip()
     update()
 end
