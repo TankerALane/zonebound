@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- New icon: the Zonebound logo (compass and belt) on the minimap button, in settings and in the AddOns list,
+  in place of the placeholder.
 - Waypoints (Ctrl-click in Available nearby, the Waypoint click action): with TomTom, only a TomTom arrow;
   without it, Blizzard's map pin. Before, both were set.
 
