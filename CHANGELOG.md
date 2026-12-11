@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.4.2
 
 - The tracker starts a little lower and further in from the top-right corner on a new character (and after
   "Reset position"). Characters that already have a position keep it.
