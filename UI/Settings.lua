@@ -255,7 +255,7 @@ local function trackerPage()
     local grows = {}
     for _, g in ipairs(ns.Tracking.GROW) do grows[#grows + 1] = { g, ns.Tracking.GROW_NAMES[g] } end
     p:Dropdown("Grows", grows, setting("tracker", "grow"), 280)
-    p:Slider("Width", 180, 500, 10, setting("tracker", "width"))
+    p:Slider("Width", 150, 500, 10, setting("tracker", "width"))
     p:Text("The tracker fits its quests, up to the screen edge. Drag its corner grip to give it a size of "
         .. "your own; the list then scrolls inside it.")
     p:Button("Automatic height", function() ns.Tracker.AutoHeight() end,

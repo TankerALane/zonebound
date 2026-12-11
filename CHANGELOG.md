@@ -5,6 +5,8 @@
 - Tracker: the quest item button beside a quest uses the item again. A quest row could sit on top of it and
   take the click, opening the quest log instead.
 - Tracker: quest item buttons show the item's cooldown (the usual clock sweep), also in combat.
+- Tracker: quest item buttons sit at the left of their quest, and long objectives wrap onto more lines
+  (measured correctly, no overlap), so the tracker can be made slimmer: down to 150 wide (was 180).
 
 ## v1.4.2
 

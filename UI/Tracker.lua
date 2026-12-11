@@ -189,8 +189,8 @@ local function lineHeight()
     return (ns.db.style.fontSize or 12) + 3
 end
 
--- Item button for a quest row (or nil): placed at the row's right edge.
-local function attachItem(r, e, y)
+-- Item button for a quest row (or nil): at the row's left, x from the content's left edge.
+local function attachItem(r, e, y, x)
     if not opt().itemButtons then return false end
     local itemID, texture, _, showWhenComplete = ns.QuestAPI.SpecialItem(e.questID)
     if not itemID or (e.complete == 1 and not showWhenComplete) then return false end
@@ -207,7 +207,7 @@ local function attachItem(r, e, y)
     b.count:SetText(n > 1 and n or "")
     Tracker.UpdateCooldown(b)
     b:ClearAllPoints()
-    b:SetPoint("TOPRIGHT", content, "TOPRIGHT", -2, -y - 1)
+    b:SetPoint("TOPLEFT", content, "TOPLEFT", x or PAD, -y - 1)
     b:SetFrameLevel(content:GetFrameLevel() + 10)
     b:Show()
     r.item = b
@@ -260,8 +260,10 @@ local function drawQuest(e, y, width, opts)
         r.arrow:Hide()
     end
 
-    local hasItem = (not opts.all or opts.expanded) and attachItem(r, e, y)
-    local rightPad = hasItem and (ITEM_SIZE + 6) or PAD
+    -- The item button sits at the left; the title and objectives move right of it.
+    local hasItem = (not opts.all or opts.expanded) and attachItem(r, e, y, left)
+    if hasItem then left = left + ITEM_SIZE + 4 end
+    local rightPad = PAD
 
     -- Right text: distance hint (All view), or how far a ready quest's turn-in is and XP.
     local right
@@ -295,7 +297,8 @@ local function drawQuest(e, y, width, opts)
         W.SetRole(fs, role)
         fs:ClearAllPoints()
         fs:SetPoint("TOPLEFT", r, "TOPLEFT", left + 10, -h)
-        fs:SetPoint("RIGHT", r, "RIGHT", -rightPad, 0)
+        -- An explicit width, so a long objective wraps and its height is measured wrapped.
+        fs:SetWidth(math.max(width - left - 10 - rightPad, 40))
         h = h + math.max(lh, fs:GetStringHeight() + 1)
     end
 
@@ -795,7 +798,7 @@ local function build()
     frame = CreateFrame("Frame", "ZoneboundTracker", root)
     frame:SetClampedToScreen(true)
     frame:SetResizable(true)
-    if frame.SetResizeBounds then frame:SetResizeBounds(180, 60, 600, 2000) end
+    if frame.SetResizeBounds then frame:SetResizeBounds(150, 60, 600, 2000) end
     frame:SetSize(opt().width, 100)
     applyPosition()
 
