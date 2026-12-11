@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Tracker: the quest item button beside a quest uses the item again. A quest row could sit on top of it and
+  take the click, opening the quest log instead.
+
 ## v1.4.2
 
 - The tracker starts a little lower and further in from the top-right corner on a new character (and after

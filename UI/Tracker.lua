@@ -138,6 +138,9 @@ local function getItemButton()
     if not b then
         b = CreateFrame("Button", "ZoneboundItemButton" .. usedItems, content, "SecureActionButtonTemplate")
         b:SetSize(ITEM_SIZE, ITEM_SIZE)
+        -- Above the quest rows (same parent): a row made after the button would otherwise sit on
+        -- top of it and take the click (opening the log instead of using the item).
+        b:SetFrameLevel(content:GetFrameLevel() + 10)
         b:RegisterForClicks("AnyUp", "AnyDown")
         b:SetAttribute("type", "item")
         b.icon = b:CreateTexture(nil, "ARTWORK")
@@ -204,6 +207,7 @@ local function attachItem(r, e, y)
     b.count:SetText(n > 1 and n or "")
     b:ClearAllPoints()
     b:SetPoint("TOPRIGHT", content, "TOPRIGHT", -2, -y - 1)
+    b:SetFrameLevel(content:GetFrameLevel() + 10)
     b:Show()
     r.item = b
     return true
