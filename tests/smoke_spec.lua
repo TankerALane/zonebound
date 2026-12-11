@@ -164,6 +164,13 @@ describe("smoke", function()
         assert.equal(0, #env.errors)
     end)
 
+    it("wraps objectives under their text, not under the count", function()
+        assert.are.same({ "- 0/1", "Ancient Gurubashi Idol" }, { ns.Tracker.SplitBullet("- 0/1 Ancient Gurubashi Idol") })
+        assert.are.same({ "- 3 / 10", "Kobolds slain" }, { ns.Tracker.SplitBullet("- 3 / 10 Kobolds slain") })
+        assert.are.same({ "-", "Find the camp" }, { ns.Tracker.SplitBullet("- Find the camp") })
+        assert.are.same({ nil, "Ready to turn in" }, { ns.Tracker.SplitBullet("Ready to turn in") })
+    end)
+
     it("reads a quest item's cooldown", function()
         env.G.C_Container = { GetItemCooldown = function(id) if id == 5 then return 100, 30, 1 end return 0, 0, 1 end }
         assert.are.same({ 100, 30 }, { ns.QuestAPI.ItemCooldown(5) })

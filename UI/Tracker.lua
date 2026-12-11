@@ -105,10 +105,45 @@ local function rowLine(r, i)
     if not fs then
         fs = W.Text(r, "body")
         fs:SetWordWrap(true)
+        fs.pre = W.Text(r, "body")      -- "- 0/1": the wrapped text hangs to the right of it
+        fs.pre:SetWordWrap(false)
         r.lines[i] = fs
     end
     fs:Show()
     return fs
+end
+
+-- An objective line "- 0/1 Ancient Idol" as its bullet-and-count prefix and its text.
+-- Lines without a bullet come back whole (prefix nil).
+local function splitBullet(text)
+    if type(text) ~= "string" or text:sub(1, 2) ~= "- " then return nil, text end
+    local rest = text:sub(3)
+    local count, body = rest:match("^(%d+%s*/%s*%d+)%s+(.+)$")
+    if count then return "- " .. count, body end
+    return "-", rest
+end
+Tracker.SplitBullet = splitBullet
+
+-- Fill one line: prefix at x, text right of it, wrapping within `room` pixels from x.
+local function fillLine(r, fs, text, role, x, y, room)
+    local pre, body = splitBullet(text)
+    W.SetRole(fs, role)
+    fs:ClearAllPoints()
+    if pre then
+        fs.pre:SetText(pre)
+        W.SetRole(fs.pre, role)
+        fs.pre:ClearAllPoints()
+        fs.pre:SetPoint("TOPLEFT", r, "TOPLEFT", x, y)
+        fs.pre:Show()
+        local w = (fs.pre:GetStringWidth() or 0) + 4
+        fs:SetPoint("TOPLEFT", fs.pre, "TOPRIGHT", 4, 0)
+        room = room - w
+    else
+        fs.pre:Hide()
+        fs:SetPoint("TOPLEFT", r, "TOPLEFT", x, y)
+    end
+    fs:SetText(body)
+    fs:SetWidth(math.max(room, 40))
 end
 
 local function getSection()
@@ -136,11 +171,13 @@ local function getItemButton()
     usedItems = usedItems + 1
     local b = items[usedItems]
     if not b then
-        b = CreateFrame("Button", "ZoneboundItemButton" .. usedItems, content, "SecureActionButtonTemplate")
+        -- Parented to the tracker frame, not the scrolled list: the button hangs outside the list's
+        -- edge, where the scroll frame would clip it.
+        b = CreateFrame("Button", "ZoneboundItemButton" .. usedItems, frame, "SecureActionButtonTemplate")
         b:SetSize(ITEM_SIZE, ITEM_SIZE)
         -- Above the quest rows (same parent): a row made after the button would otherwise sit on
         -- top of it and take the click (opening the log instead of using the item).
-        b:SetFrameLevel(content:GetFrameLevel() + 10)
+        b:SetFrameLevel(frame:GetFrameLevel() + 10)
         b:RegisterForClicks("AnyUp", "AnyDown")
         b:SetAttribute("type", "item")
         b.icon = b:CreateTexture(nil, "ARTWORK")
@@ -167,7 +204,7 @@ local function releaseAll()
         local r = rows[i]
         r:Hide()
         r.questID = nil
-        for _, fs in ipairs(r.lines) do fs:Hide() end
+        for _, fs in ipairs(r.lines) do fs:Hide(); fs.pre:Hide() end
     end
     for i = 1, #sections do sections[i]:Hide() end
     for i = 1, #avRows do avRows[i]:Hide() end
@@ -189,8 +226,8 @@ local function lineHeight()
     return (ns.db.style.fontSize or 12) + 3
 end
 
--- Item button for a quest row (or nil): at the row's left, x from the content's left edge.
-local function attachItem(r, e, y, x)
+-- Item button for a quest row (or nil): placed outside the tracker beside the row (placeItems).
+local function attachItem(r, e, y)
     if not opt().itemButtons then return false end
     local itemID, texture, _, showWhenComplete = ns.QuestAPI.SpecialItem(e.questID)
     if not itemID or (e.complete == 1 and not showWhenComplete) then return false end
@@ -206,12 +243,38 @@ local function attachItem(r, e, y, x)
     local n = GetItemCount and GetItemCount(itemID) or 0
     b.count:SetText(n > 1 and n or "")
     Tracker.UpdateCooldown(b)
-    b:ClearAllPoints()
-    b:SetPoint("TOPLEFT", content, "TOPLEFT", x or PAD, -y - 1)
-    b:SetFrameLevel(content:GetFrameLevel() + 10)
-    b:Show()
+    b.zbY = y
+    b:SetFrameLevel(frame:GetFrameLevel() + 10)
     r.item = b
     return true
+end
+
+-- Item buttons sit just outside the tracker beside their quest: on the left, or on the right
+-- when the tracker grows rightwards (it is then anchored on its left, often at the screen edge).
+-- Positions follow the list's scroll; a button whose quest is scrolled out of view is hidden.
+-- Secure frames: only out of combat (in combat the list doesn't scroll while buttons are out).
+function Tracker.PlaceItems()
+    if InCombatLockdown() then
+        Tracker.needLayout = true
+        return
+    end
+    local right = tostring(opt().grow or ""):find("Right$") ~= nil
+    local offset, viewH = scroll:GetVerticalScroll() or 0, scroll:GetHeight() or 0
+    for i = 1, usedItems do
+        local b = items[i]
+        local top = (b.zbY or 0) - offset
+        b:ClearAllPoints()
+        if top < 0 or top + ITEM_SIZE > viewH + 1 then
+            b:Hide()
+        else
+            if right then
+                b:SetPoint("TOPLEFT", scroll, "TOPRIGHT", 4, -top - 1)
+            else
+                b:SetPoint("TOPRIGHT", scroll, "TOPLEFT", -4, -top - 1)
+            end
+            b:Show()
+        end
+    end
 end
 
 -- The item's cooldown sweep on its button (the Cooldown frame isn't secure: fine in combat too).
@@ -260,9 +323,7 @@ local function drawQuest(e, y, width, opts)
         r.arrow:Hide()
     end
 
-    -- The item button sits at the left; the title and objectives move right of it.
-    local hasItem = (not opts.all or opts.expanded) and attachItem(r, e, y, left)
-    if hasItem then left = left + ITEM_SIZE + 4 end
+    local hasItem = (not opts.all or opts.expanded) and attachItem(r, e, y)
     local rightPad = PAD
 
     -- Right text: distance hint (All view), or how far a ready quest's turn-in is and XP.
@@ -293,12 +354,9 @@ local function drawQuest(e, y, width, opts)
     local function addLine(text, role)
         n = n + 1
         local fs = rowLine(r, n)
-        fs:SetText(text)
-        W.SetRole(fs, role)
-        fs:ClearAllPoints()
-        fs:SetPoint("TOPLEFT", r, "TOPLEFT", left + 10, -h)
-        -- An explicit width, so a long objective wraps and its height is measured wrapped.
-        fs:SetWidth(math.max(width - left - 10 - rightPad, 40))
+        -- An explicit width, so a long objective wraps (under its own text, not under "- 0/1")
+        -- and its height is measured wrapped.
+        fillLine(r, fs, text, role, left + 10, -h, width - left - 10 - rightPad)
         h = h + math.max(lh, fs:GetStringHeight() + 1)
     end
 
@@ -332,7 +390,7 @@ local function drawQuest(e, y, width, opts)
             if #names > 0 then addLine(table.concat(names, ", "), "muted") end
         end
     end
-    for i = n + 1, #r.lines do r.lines[i]:Hide() end
+    for i = n + 1, #r.lines do r.lines[i]:Hide(); r.lines[i].pre:Hide() end
     r.lineCount = n
     if hasItem then h = math.max(h, ITEM_SIZE + 4) end
     h = h + 2
@@ -559,6 +617,7 @@ local function layout()
     scroll:SetHeight(math.max(1, h))
     frame:SetHeight(header:GetHeight() + h + 4)
     W.ClampScroll(scroll, content)
+    Tracker.PlaceItems()
 end
 
 -- During combat with secure buttons out: only update texts that fit the current layout.
@@ -575,8 +634,11 @@ local function updateTextsOnly()
                 end
             end
             for j = 1, math.min(#texts, r.lineCount) do
-                r.lines[j]:SetText(texts[j][1])
-                W.SetRole(r.lines[j], texts[j][2])
+                local fs = r.lines[j]
+                local pre, body = splitBullet(texts[j][1])
+                if pre and fs.pre:IsShown() then fs.pre:SetText(pre); W.SetRole(fs.pre, texts[j][2]) end
+                fs:SetText(pre and fs.pre:IsShown() and body or texts[j][1])
+                W.SetRole(fs, texts[j][2])
             end
         end
     end
@@ -866,6 +928,13 @@ local function build()
     noteText:SetPoint("RIGHT", -6, 0)
 
     scroll, content = W.Scroll(frame)
+    scroll:HookScript("OnVerticalScroll", function() Tracker.PlaceItems() end)
+    -- In combat the item buttons can't move, so the list doesn't scroll under them.
+    local wheel = scroll:GetScript("OnMouseWheel")
+    scroll:SetScript("OnMouseWheel", function(self, delta)
+        if InCombatLockdown() and usedItems > 0 then return end
+        wheel(self, delta)
+    end)
     scroll:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -2)
     scroll:SetPoint("RIGHT", frame, "RIGHT", 0, 0)
     scroll:SetHeight(100)
