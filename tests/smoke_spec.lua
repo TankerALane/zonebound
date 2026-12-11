@@ -164,6 +164,17 @@ describe("smoke", function()
         assert.equal(0, #env.errors)
     end)
 
+    it("reads a quest item's cooldown", function()
+        env.G.C_Container = { GetItemCooldown = function(id) if id == 5 then return 100, 30, 1 end return 0, 0, 1 end }
+        assert.are.same({ 100, 30 }, { ns.QuestAPI.ItemCooldown(5) })
+        assert.are.same({ 0, 0 }, { ns.QuestAPI.ItemCooldown(6) })
+        env.G.C_Container = nil
+        env.G.GetItemCooldown = function() return 50, 10, 0 end                 -- not usable yet: no sweep
+        assert.are.same({ 0, 0 }, { ns.QuestAPI.ItemCooldown(5) })
+        ns.Tracker.UpdateCooldowns()
+        assert.equal(0, #env.errors)
+    end)
+
     it("counts group members on a quest", function()
         local e = ns.Model.byID[101]
         assert.equal(1, #e.party)

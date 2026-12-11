@@ -407,6 +407,15 @@ function Q.SpecialItem(questID)
     return itemID, texture, charges, showWhenComplete, link
 end
 
+-- An item's cooldown: start, duration (0 when none).
+function Q.ItemCooldown(itemID)
+    if not itemID then return 0, 0 end
+    local start, duration, enable = call("C_Container.GetItemCooldown", itemID)
+    if start == nil then start, duration, enable = call("GetItemCooldown", itemID) end
+    if enable == 0 or enable == false or not start or not duration then return 0, 0 end
+    return start, duration
+end
+
 -- The level-difference range at which quests turn gray.
 function Q.GreenRange()
     return call("C_QuestLog.GetTrivialRange") or call("GetQuestGreenRange") or 8

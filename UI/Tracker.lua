@@ -205,12 +205,30 @@ local function attachItem(r, e, y)
     b.icon:SetTexture(texture or (C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(itemID)))
     local n = GetItemCount and GetItemCount(itemID) or 0
     b.count:SetText(n > 1 and n or "")
+    Tracker.UpdateCooldown(b)
     b:ClearAllPoints()
     b:SetPoint("TOPRIGHT", content, "TOPRIGHT", -2, -y - 1)
     b:SetFrameLevel(content:GetFrameLevel() + 10)
     b:Show()
     r.item = b
     return true
+end
+
+-- The item's cooldown sweep on its button (the Cooldown frame isn't secure: fine in combat too).
+function Tracker.UpdateCooldown(b)
+    local start, duration = ns.QuestAPI.ItemCooldown(b.itemID)
+    if duration > 0 then
+        b.cd:SetCooldown(start, duration)
+    else
+        b.cd:Clear()
+    end
+end
+
+function Tracker.UpdateCooldowns()
+    for i = 1, usedItems do
+        local b = items[i]
+        if b and b:IsShown() then Tracker.UpdateCooldown(b) end
+    end
 end
 
 local function objectiveColor(o)
@@ -882,6 +900,8 @@ function Tracker.Start()
     end)
     ns.On("PLAYER_REGEN_DISABLED", function() Tracker.UpdateBackground(true) end)
     ns.On("BAG_UPDATE_DELAYED", queueRefresh)
+    ns.On("BAG_UPDATE_COOLDOWN", function() Tracker.UpdateCooldowns() end)
+    ns.On("SPELL_UPDATE_COOLDOWN", function() Tracker.UpdateCooldowns() end)
     Tracker.ApplySettings()
 end
 
