@@ -66,6 +66,9 @@ end
 ns.DB_VERSION = 1
 
 -- Per-character settings profile (lives in ZoneboundDB.profiles[charKey]).
+-- Where the tracker starts on a new character, and where "Reset position" puts it.
+ns.TRACKER_POINT = { "TOPRIGHT", "UIParent", "TOPRIGHT", -98, -288 }
+
 ns.PROFILE_DEFAULTS = {
     general = {
         partyCount = true,         -- "[N]" before quests group members are also on
@@ -114,7 +117,7 @@ ns.PROFILE_DEFAULTS = {
         distanceHint = true,
         bindingTips = true,
         grow = "downLeft",         -- downLeft | downRight | upLeft | upRight (Tracking.GROW)
-        point = { "TOPRIGHT", "UIParent", "TOPRIGHT", -90, -240 },
+        point = ns.TRACKER_POINT,
     },
     log = {
         scope = "zone",            -- "zone" | "all"

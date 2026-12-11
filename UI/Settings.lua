@@ -275,7 +275,7 @@ local function trackerPage()
     p:Check("Hide the tracker in combat", setting("tracker", "hideInCombat"),
         "Hidden as soon as combat starts and back when it ends.")
     p:Button("Reset position", function()
-        ns.db.tracker.point = { "TOPRIGHT", "UIParent", "TOPRIGHT", -90, -240 }
+        ns.db.tracker.point = { unpack(ns.TRACKER_POINT) }
         ReloadUI()
     end, "Moves the tracker back to the right side (reloads the UI).")
     p:Finish()

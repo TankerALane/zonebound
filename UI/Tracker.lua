@@ -599,7 +599,8 @@ end
 local function applyPosition()
     local p = opt().point
     frame:ClearAllPoints()
-    frame:SetPoint(p[1] or "TOPRIGHT", UIParent, p[3] or "TOPRIGHT", p[4] or -90, p[5] or -240)
+    local d = ns.TRACKER_POINT
+    frame:SetPoint(p[1] or d[1], UIParent, p[3] or d[3], p[4] or d[4], p[5] or d[5])
     if p[1] ~= T.GrowCorner(opt().grow) then savePosition() end
 end
 

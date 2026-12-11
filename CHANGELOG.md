@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The tracker starts a little lower and further in from the top-right corner on a new character (and after
+  "Reset position"). Characters that already have a position keep it.
+
 ## v1.4.1
 
 - New icon: the Zonebound logo (compass and belt) on the minimap button, in settings and in the AddOns list,
