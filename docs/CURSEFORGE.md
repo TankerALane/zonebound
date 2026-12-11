@@ -32,6 +32,7 @@ Works on **WoW: Forever**. **Questie** (or QuestieDB) is recommended: Zonebound 
 - **Ready quests on your experience bar**: a green fill, like the rested fill, shows how far the bar goes if you turn in every ready quest in the zone. A large green **+** at the end means those turn-ins level you.
 - **A background behind the quests** if you want one, out of combat only by default, and the tracker can **hide in combat**.
 - **Fits its quests by default**, up to the screen edge. Drag its corner to give it any size, and choose which corner it grows from.
+- **Quest item buttons beside the tracker**: they sit just outside its edge next to their quest, show the item's cooldown, and work in combat. Long objectives wrap under their own text, so the tracker can be as slim as 150 wide.
 - **Pin** a quest to keep it tracked everywhere.
 - **Available nearby**: quests you can pick up close by (Questie's "!"), nearest first with the distance. Yellow and orange by default; grey, green and red are options. Ctrl-click for a waypoint to the quest giver (a TomTom arrow if you have TomTom, otherwise a map pin); Alt-click to ignore a quest you don't want.
 
