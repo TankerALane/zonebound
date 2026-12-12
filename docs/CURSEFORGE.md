@@ -28,7 +28,7 @@ Works on **WoW: Forever**. **Questie** (or QuestieDB) is recommended: Zonebound 
 - **Sections** in the Zone view: **Here** (progress or hand in right now), **This zone**, **Pinned**, **Nearby** (optional) and **Dungeon** (inside an instance, only its quests).
 - **Level tags like the quest log's**: **[11+]** for elite quests, **[40D]** for dungeon quests and **[60R]** for raid quests, using Questie's corrected tags when you have Questie.
 - **Level, difficulty colour, objectives with counts**, a "Ready to turn in" glow, quest item buttons that work in combat, and the XP each quest gives.
-- **Closest first by default**, or sort by level, XP, progress or name; the header button switches between closest first and lowest level in one click. Ready quests sit where their turn-in is, and show how far it is ("120 yd").
+- **Closest first by default**, or sort by level, XP, progress or name; the header button switches between closest first and lowest level in one click, in every view. Ready quests sit where their turn-in is, and show how far it is ("120 yd").
 - **Ready quests on your experience bar**: a green fill, like the rested fill, shows how far the bar goes if you turn in every ready quest in the zone. A large green **+** at the end means those turn-ins level you.
 - **A background behind the quests** if you want one, out of combat only by default, and the tracker can **hide in combat**.
 - **Fits its quests by default**, up to the screen edge. Drag its corner to give it any size, and choose which corner it grows from.

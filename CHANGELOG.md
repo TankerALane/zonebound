@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Tracker: the All view has the header's sort button too. Near keeps the closest-first order; Level (or any
+  order picked in Settings) sorts the whole list by it. The distance hint still shows on each line.
+
 ## v1.5.0
 
 - Tracker: the quest item button beside a quest uses the item again. A quest row could sit on top of it and

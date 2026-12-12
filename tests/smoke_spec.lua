@@ -225,6 +225,10 @@ describe("smoke", function()
         ns.db.tracker.sort = "level"
         ns.Tracker.ToggleSort(); assert.equal("distance", ns.db.tracker.sort)
         ns.Tracker.ToggleSort(); assert.equal("level", ns.db.tracker.sort)
+        ns.Tracker.SetView("all")                           -- All view sorts by level or closest first too
+        ns.Tracker.ToggleSort(); assert.equal("distance", ns.db.tracker.sort)
+        ns.Tracker.ToggleSort(); assert.equal("level", ns.db.tracker.sort)
+        ns.Tracker.SetView("zone")
         ns.db.log.scope = "custom"
         ns.QuestLog.ShowQuest(102)
         assert.equal("custom", ns.db.log.scope)

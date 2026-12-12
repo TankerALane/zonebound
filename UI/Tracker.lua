@@ -507,8 +507,7 @@ local function updateHeader(shownCount)
     countText.state = state
     viewButton:SetLabel(Tracker.VIEW_NAMES[view] or "Zone")
     collapseButton:SetShown(view == "all")
-    -- Zone and Custom views: quick switch between lowest level first and closest first.
-    sortButton:SetShown(view ~= "all")
+    -- Every view: quick switch between lowest level first and closest first.
     sortButton:SetLabel(Tracker.SORT_LABELS[opt().sort] or "Level")
     countText:ClearAllPoints()
     countText:SetPoint("RIGHT", view == "all" and collapseButton or sortButton, "LEFT", -4, 0)
@@ -579,7 +578,10 @@ local function layout()
     elseif all then
         local havePos = ns.Model.UpdateDistances()
         local list, fallback = T.SortAll(ns.Model.entries, havePos)
-        if fallback then
+        -- Closest first keeps the continent buckets; any other order sorts the whole list.
+        if opt().sort ~= "distance" then
+            T.Sort(list, opt().sort, opt().completed)
+        elseif fallback then
             noteText:SetText("Sorted by level (distance unavailable)")
             noteText:Show()
             y = y + lineHeight() + 2
@@ -903,13 +905,13 @@ local function build()
     viewButton:SetPoint("RIGHT", -2, 0)
     W.Tooltip(viewButton, { "View", "Click: next view (Zone, All, Custom).",
         "Right-click: pick a view.", "Custom shows the quests you add from a quest's right-click menu." })
-    collapseButton = W.Button(header, "-", 16, 16, function() Tracker.CollapseAll() end)
-    collapseButton:SetPoint("RIGHT", viewButton, "LEFT", -3, 0)
-    W.Tooltip(collapseButton, { "Collapse all" })
     countText = CreateFrame("Button", nil, header)
     countText:SetSize(70, 18)
     sortButton = W.Button(header, "Level", 40, 16, function() Tracker.ToggleSort() end)
     sortButton:SetPoint("RIGHT", viewButton, "LEFT", -3, 0)
+    collapseButton = W.Button(header, "-", 16, 16, function() Tracker.CollapseAll() end)
+    collapseButton:SetPoint("RIGHT", sortButton, "LEFT", -3, 0)
+    W.Tooltip(collapseButton, { "Collapse all" })
     W.Tooltip(sortButton, function()
         return { "Sort", "Click: switch between lowest level first (Level) and closest first (Near).",
             "More orders in Settings > Tracker > Sort by." }
