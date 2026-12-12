@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.5.1
 
 - Tracker: the All view has the header's sort button too. Near keeps the closest-first order; Level (or any
   order picked in Settings) sorts the whole list by it. The distance hint still shows on each line.
