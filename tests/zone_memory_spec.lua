@@ -22,6 +22,19 @@ describe("ZoneMemory", function()
         assert.are.same({ 1, 3, 4 }, keys(desired))
     end)
 
+    it("tracks a quest picked up here that now belongs here (ready to hand in here)", function()
+        local log = set({ 1, 5 })
+        M.Save(mem, 1637, set({ 1 }), log, 1, set({ 1 }), {})   -- 5 accepted here, objectives elsewhere
+        local back = M.Desired(mem, 1637, { belongs = set({ 1, 5 }), log = log, pinned = {} })
+        assert.are.same({ 1, 5 }, keys(back))                    -- done: its turn-in is here
+        M.SetTracked(mem, 1637, 5, false, log, 2)                -- untracked by hand: stays off
+        M.Save(mem, 1637, set({ 1 }), log, 3, set({ 1 }), {})
+        assert.are.same({ 1 }, keys(M.Desired(mem, 1637, { belongs = set({ 1, 5 }), log = log, pinned = {} })))
+        mem[1637].belonged = nil                                 -- record saved by an older version
+        mem[1637].untracked = {}
+        assert.are.same({ 1, 5 }, keys(M.Desired(mem, 1637, { belongs = set({ 1, 5 }), log = log, pinned = {} })))
+    end)
+
     it("keeps a quest untracked last time untracked", function()
         local log = set({ 1, 2 })
         M.Save(mem, 12, set({ 1, 2 }), log, 1, set({ 1, 2 }), {})

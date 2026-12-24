@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Tracker: a quest you picked up in a zone, finished elsewhere and brought back to hand in there (Hidden
+  Enemies, picked up from and handed to Thrall in Orgrimmar) shows up again when you come back. It
+  was left out because the zone remembered it as "seen, not tracked" from when its objectives were
+  somewhere else. A quest you untracked by hand in a zone still stays untracked there.
+
 ## v1.5.1
 
 - Tracker: the All view has the header's sort button too. Near keeps the closest-first order; Level (or any

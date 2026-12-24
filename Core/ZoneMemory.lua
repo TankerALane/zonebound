@@ -6,8 +6,9 @@
 -- Rules (Austin's spec, section 4):
 --  1. First visit (no record): track every quest that belongs to the zone.
 --  2. Leaving: save what was tracked there, plus a snapshot of every quest in the log.
---  3. Returning: the saved set, plus quests that belong to the zone and were not in the log
---     last time (new since then). Quests untracked last time stay untracked.
+--  3. Returning: the saved set, plus quests that belong to the zone and didn't last time (new
+--     to the log, or their objectives/turn-in moved here since). Quests untracked by hand stay
+--     untracked.
 --  4. Quests no longer in the log drop out of every record.
 --  5. Entering a zone untracks quests that don't belong to it, except pinned ones.
 --  6. Manual track/untrack while in a zone updates its record immediately.
@@ -37,9 +38,13 @@ function M.Desired(mem, key, ctx)
         for q in pairs(rec.tracked or {}) do
             if log[q] and belongs[q] then out[q] = true end
         end
-        -- New since the last visit, unless untracked here by hand.
+        -- New here since the last visit (new to the log, or it didn't belong here then: a quest
+        -- picked up here that is now ready to hand in here), unless untracked here by hand.
+        -- Records saved before `belonged` existed: what was tracked stands in for it.
+        local before = rec.belonged or rec.tracked or {}
         for q in pairs(belongs) do
-            if log[q] and not (rec.seen and rec.seen[q]) and not (rec.untracked and rec.untracked[q]) then
+            local new = not (rec.seen and rec.seen[q]) or not before[q]
+            if log[q] and new and not (rec.untracked and rec.untracked[q]) then
                 out[q] = true
             end
         end
@@ -58,8 +63,8 @@ function M.Save(mem, key, tracked, log, now, belongs, pinned)
         if (log or {})[q] and not ((pinned or {})[q] and not (belongs or {})[q]) then saved[q] = true end
     end
     local old = mem[key]
-    mem[key] = { tracked = saved, seen = copySet(log), at = now, untracked = old and old.untracked or {},
-        manual = old and old.manual or {} }
+    mem[key] = { tracked = saved, seen = copySet(log), belonged = copySet(belongs), at = now,
+        untracked = old and old.untracked or {}, manual = old and old.manual or {} }
     return mem[key]
 end
 
@@ -96,6 +101,9 @@ function M.Prune(mem, log)
         end
         for q in pairs(rec.manual or {}) do
             if not log[q] then rec.manual[q] = nil end
+        end
+        for q in pairs(rec.belonged or {}) do
+            if not log[q] then rec.belonged[q] = nil end
         end
     end
 end
