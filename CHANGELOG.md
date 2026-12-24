@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.5.2
 
 - Tracker: a quest you picked up in a zone, finished elsewhere and brought back to hand in there (Hidden
   Enemies, picked up from and handed to Thrall in Orgrimmar) shows up again when you come back. It
